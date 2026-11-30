@@ -845,6 +845,10 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
         <input type="checkbox" id="rClear">
         Limpiar carrito después de generar
       </label>
+      <label class="receipt-clear" for="rDeduct">
+        <input type="checkbox" id="rDeduct" checked>
+        Descontar del stock
+      </label>
       <div class="dialog__actions">
         <button class="btn btn--secondary" type="button" data-close-dialog>Cancelar</button>
         <button class="btn btn--primary" type="submit" id="rGenerate">Generar PDF</button>
@@ -1881,10 +1885,48 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     $('#rBank').value = bankForMethod($('#rMethod').value);
     $('#rDate').value = isoToday();
     $('#rClear').checked = false;
+    $('#rDeduct').checked = true;
     syncBankField();
     const dialog = $('#receiptDialog');
     if (!dialog.open) dialog.showModal();
     requestAnimationFrame(() => $('#rClient').focus());
+  }
+
+  // Resta del stock las cantidades de una cotización ya vendida. Solo toca
+  // productos con stock finito (vacío = sin límite) y nunca deja el stock en
+  // negativo: si la cantidad supera lo que queda, el producto queda en 0.
+  // Si el carrito se conserva, sus cantidades se ajustan al nuevo stock.
+  // Devuelve si se descontó algo y qué productos se agotaron.
+  function deductStock(items) {
+    let deducted = false;
+    const outOfStock = [];
+    for (const { product, qty } of items) {
+      if (!Number.isFinite(product.stock)) continue;
+      const next = Math.max(0, product.stock - qty);
+      if (next !== product.stock) {
+        product.stock = next;
+        deducted = true;
+        if (next === 0) outOfStock.push(product.name);
+      }
+    }
+    if (!deducted) return { deducted: false, outOfStock };
+    saveProducts();
+    let cartChanged = false;
+    for (const [id, qty] of Object.entries(state.cart)) {
+      const product = state.products.find((p) => p.id === id);
+      if (!product || !Number.isFinite(product.stock)) continue;
+      if (qty > product.stock) {
+        if (product.stock <= 0) delete state.cart[id];
+        else state.cart[id] = product.stock;
+        cartChanged = true;
+      }
+    }
+    if (cartChanged) saveCart();
+    renderCatalog();
+    renderPicker();
+    renderCart();
+    renderTotals();
+    return { deducted, outOfStock };
   }
 
   function generateReceipt() {
@@ -2102,8 +2144,20 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       renderTotals();
     }
 
+    // La venta se confirma con el recibo: si la casilla está activa, el
+    // stock se descuenta ahora. Una cotización enviada por WhatsApp no
+    // descuenta nada, porque cotizar no es vender.
+    let stockMessage = '';
+    if ($('#rDeduct').checked) {
+      const result = deductStock(items);
+      if (result.deducted) {
+        stockMessage = ' · Stock actualizado';
+        if (result.outOfStock.length) stockMessage += ' · Agotado: ' + result.outOfStock.join(', ');
+      }
+    }
+
     $('#receiptDialog').close();
-    toast('Recibo generado', { duration: 4000 });
+    toast('Recibo generado' + stockMessage, { duration: 4000 });
     openShareDialog();
   }
 
