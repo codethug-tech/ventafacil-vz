@@ -157,7 +157,21 @@ Café Fama de América 500 g,3.80,9,Alimentos
 - **Restablecer demo** reemplaza el catálogo con 8 productos de ejemplo y vacía
   la cotización; no borra la tasa ni los datos de pago.
 - Exporta el catálogo a CSV antes de cambiar de teléfono o borrar datos del
-  navegador. Los datos de pago no se exportan.
+  navegador. El CSV solo incluye productos; los datos de pago no se exportan.
+
+## Respaldo y restauración
+
+En **Ajustes → Datos y respaldo** está el respaldo completo:
+
+- **Exportar respaldo** descarga un archivo JSON
+  (`VentaFacil-Respaldo-AAAAMMDD.json`) con todo: productos, ventas, clientes,
+  ajustes (datos de pago y tasa BCV) y la cotización en curso. Guárdalo fuera
+  del teléfono (correo, Drive, computadora).
+- **Importar respaldo** lee ese archivo y reemplaza los datos actuales después
+  de pedir confirmación. Si el archivo no es un respaldo válido de VentaFácil,
+  la app lo rechaza sin tocar tus datos.
+- El respaldo es solo un archivo en tu poder: no hay nube ni cuentas. Para
+  pasar la tienda a otro teléfono, exporta en uno e importa en el otro.
 
 ## Límites de esta versión
 

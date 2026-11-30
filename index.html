@@ -743,6 +743,21 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       </div>
       <div class="setting-row">
         <div>
+          <p><strong>Exportar respaldo</strong></p>
+          <p class="field-help">Descarga un archivo JSON con productos, ventas, clientes, ajustes y tasa.</p>
+        </div>
+        <button class="btn btn--secondary btn--sm" id="exportBackup" type="button">Exportar</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <p><strong>Importar respaldo</strong></p>
+          <p class="field-help">Restaura un respaldo y reemplaza los datos actuales.</p>
+        </div>
+        <button class="btn btn--secondary btn--sm" id="importBackup" type="button">Importar</button>
+      </div>
+      <input type="file" id="backupInput" accept=".json,application/json" hidden>
+      <div class="setting-row">
+        <div>
           <p><strong>Restablecer demo</strong></p>
           <p class="field-help">Reemplaza el catálogo con 8 productos de ejemplo. Conserva tasa y pagos.</p>
         </div>
@@ -1262,20 +1277,22 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     return { rate: null, customer: '', payments, receipt: { method: RECEIPT_METHODS[0] } };
   }
 
-  function loadSettings() {
-    const raw = readStore(K.settings, {}) || {};
+  // Normaliza unos ajustes (de localStorage o de un respaldo) sobre los valores
+  // por defecto: nunca devuelve pagos, tasa o método incompletos.
+  function normalizeSettings(raw) {
+    const source = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
     const defaults = defaultSettings();
     const payments = {};
     for (const [key, def] of Object.entries(PAY_DEFS)) {
-      const source = (raw.payments && raw.payments[key]) || {};
-      payments[key] = { ...defaults.payments[key], ...source };
+      const paymentSource = (source.payments && source.payments[key]) || {};
+      payments[key] = { ...defaults.payments[key], ...paymentSource };
       payments[key].enabled = Boolean(payments[key].enabled);
       for (const field of def.fields) {
         payments[key][field.k] = typeof payments[key][field.k] === 'string' ? payments[key][field.k] : '';
       }
     }
     let rate = null;
-    const storedRate = raw.rate;
+    const storedRate = source.rate;
     if (storedRate && Number.isFinite(Number(storedRate.value)) && Number(storedRate.value) > 0) {
       rate = {
         value: round4(Number(storedRate.value)),
@@ -1284,15 +1301,19 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
         source: typeof storedRate.source === 'string' ? storedRate.source : 'Tasa manual'
       };
     }
-    const savedReceipt = raw.receipt && RECEIPT_METHODS.includes(raw.receipt.method)
-      ? { method: raw.receipt.method }
+    const savedReceipt = source.receipt && RECEIPT_METHODS.includes(source.receipt.method)
+      ? { method: source.receipt.method }
       : { method: RECEIPT_METHODS[0] };
     return {
       rate,
-      customer: typeof raw.customer === 'string' ? raw.customer : '',
+      customer: typeof source.customer === 'string' ? source.customer : '',
       payments,
       receipt: savedReceipt
     };
+  }
+
+  function loadSettings() {
+    return normalizeSettings(readStore(K.settings, {}) || {});
   }
 
   const state = {
@@ -2103,6 +2124,112 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
     toast('Catálogo exportado.');
+  }
+
+  /* ---------- Respaldo (backup / restore) ---------- */
+  const BACKUP_APP = 'VentaFacilVZ';
+  const BACKUP_VERSION = 1;
+
+  function buildBackup() {
+    return {
+      app: BACKUP_APP,
+      version: BACKUP_VERSION,
+      exportedAt: new Date().toISOString(),
+      data: {
+        products: state.products,
+        settings: state.settings,
+        cart: state.cart,
+        sales: state.sales,
+        customers: state.customers
+      }
+    };
+  }
+
+  function exportBackup() {
+    const json = JSON.stringify(buildBackup(), null, 2);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'VentaFacil-Respaldo-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast('Respaldo exportado.');
+  }
+
+  // Deja solo las líneas del carrito que apuntan a productos del catálogo
+  // ya restaurado, con cantidades enteras positivas (igual que al arrancar).
+  function sanitizeCart(cart, products) {
+    const clean = {};
+    if (!cart || typeof cart !== 'object' || Array.isArray(cart)) return clean;
+    const validIds = new Set(products.map((p) => p.id));
+    for (const [id, qty] of Object.entries(cart)) {
+      const n = Math.floor(Number(qty));
+      if (validIds.has(id) && Number.isFinite(n) && n > 0) clean[id] = n;
+    }
+    return clean;
+  }
+
+  // Valida un archivo de respaldo sin tocar los datos: devuelve { ok: true, data }
+  // con cada sección normalizada con las mismas reglas que al cargar, o
+  // { ok: false } si el archivo no es un respaldo válido. Las secciones que
+  // faltan o vienen mal formadas se ignoran (se conservan los datos actuales).
+  function parseBackup(text) {
+    let parsed;
+    try {
+      parsed = JSON.parse(String(text).replace(/^\uFEFF/, ''));
+    } catch (error) {
+      return { ok: false, error: 'JSON inválido' };
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, error: 'Formato inválido' };
+    }
+    if (parsed.app !== undefined && parsed.app !== BACKUP_APP) {
+      return { ok: false, error: 'No es un respaldo de VentaFácil' };
+    }
+    if (parsed.version !== undefined && parsed.version !== BACKUP_VERSION) {
+      return { ok: false, error: 'Versión de respaldo no compatible' };
+    }
+    const raw = parsed.data;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return { ok: false, error: 'Sin datos' };
+    }
+    const data = {};
+    if (Array.isArray(raw.products)) data.products = raw.products.map(normalizeProduct).filter(Boolean);
+    if (raw.settings !== undefined) data.settings = normalizeSettings(raw.settings);
+    if (raw.cart !== undefined && raw.cart !== null && typeof raw.cart === 'object' && !Array.isArray(raw.cart)) {
+      data.cart = raw.cart;
+    }
+    if (Array.isArray(raw.sales)) data.sales = raw.sales.map(normalizeSale).filter(Boolean).slice(0, MAX_SALES);
+    if (Array.isArray(raw.customers)) data.customers = raw.customers.map(normalizeCustomer).filter(Boolean).slice(0, MAX_CUSTOMERS);
+    if (!('products' in data) && !('settings' in data) && !('cart' in data) && !('sales' in data) && !('customers' in data)) {
+      return { ok: false, error: 'Sin datos' };
+    }
+    return { ok: true, data, exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : null };
+  }
+
+  // Reemplaza los datos actuales con los del respaldo y los guarda.
+  function applyBackup(data) {
+    if (Array.isArray(data.products)) state.products = data.products;
+    if (data.settings) state.settings = data.settings;
+    if (Array.isArray(data.sales)) state.sales = data.sales;
+    if (Array.isArray(data.customers)) state.customers = data.customers;
+    if (data.cart !== undefined) state.cart = sanitizeCart(data.cart, state.products);
+    saveProducts();
+    saveSettings();
+    saveCart();
+    saveSales();
+    saveCustomers();
+  }
+
+  function backupSummary(data) {
+    return {
+      products: Array.isArray(data.products) ? data.products.length : state.products.length,
+      sales: Array.isArray(data.sales) ? data.sales.length : state.sales.length,
+      customers: Array.isArray(data.customers) ? data.customers.length : state.customers.length
+    };
   }
 
   /* ---------- Message ---------- */
@@ -3081,6 +3208,40 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
         console.error('Error al importar CSV', error);
         toast('No se pudo leer el CSV. Revisa el formato.');
       }
+    });
+
+    // Respaldo
+    $('#exportBackup').addEventListener('click', exportBackup);
+    $('#importBackup').addEventListener('click', () => $('#backupInput').click());
+    $('#backupInput').addEventListener('change', async (event) => {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      let parsed;
+      try {
+        parsed = parseBackup(await file.text());
+      } catch (error) {
+        console.error('Error al leer el respaldo', error);
+        toast('No se pudo leer el archivo de respaldo.');
+        return;
+      }
+      if (!parsed.ok) {
+        toast('Ese archivo no es un respaldo válido de VentaFácil.');
+        return;
+      }
+      const counts = backupSummary(parsed.data);
+      const backupDate = parseDate(parsed.exportedAt);
+      const dateLabel = backupDate ? fmtDate.format(backupDate) : 'sin fecha';
+      askConfirm({
+        title: '¿Importar respaldo?',
+        message: 'Se reemplazarán tus datos actuales con el respaldo del ' + dateLabel + ': ' + counts.products + ' productos, ' + counts.sales + ' ventas y ' + counts.customers + ' clientes. Esta acción no se puede deshacer.',
+        accept: 'Importar',
+        onAccept: () => {
+          applyBackup(parsed.data);
+          renderAll();
+          toast('Respaldo importado.');
+        }
+      });
     });
 
     // Reset demo
