@@ -123,6 +123,14 @@ datos de pago.
 - El PDF se arma con jsPDF (CDN). Sin conexión, la app avisa
   “jsPDF no disponible sin conexión” y no genera el archivo.
 
+## Clientes guardados
+
+Los clientes frecuentes se guardan con su nombre y su número de WhatsApp (opcional), en la pestaña **Ajustes → Clientes guardados** o desde la cotización con **Guardar este cliente**. En la cotización, **Elegir de guardados** llena el nombre del cliente; si tiene número, el botón **Enviar por WhatsApp** abre directo su chat (también al compartir un recibo), en vez del selector de contactos. Los clientes se guardan solo en este teléfono (localStorage).
+
+## Historial de ventas
+
+Cada recibo generado queda guardado como una venta en la pestaña **Ventas**: fecha y hora, cliente, método de pago, productos y totales en USD y Bs, con la tasa aplicada. Arriba se ven los totales de hoy y de los últimos 7 días. Toca una venta para ver sus productos; cada venta se puede eliminar. Las ventas se guardan solo en este teléfono (localStorage) y se conservan las últimas 500. Generar un recibo es lo que registra la venta; enviar una cotización por WhatsApp no.
+
 ## Catálogo CSV
 
 Columnas: `nombre,precio_usd,stock,categoria`.
@@ -144,16 +152,30 @@ Café Fama de América 500 g,3.80,9,Alimentos
 
 ## Datos y respaldo
 
-- Todo se guarda en `localStorage`: productos, última tasa, cliente y datos de
-  pago. No viaja a ningún servidor.
+- Todo se guarda en `localStorage`: productos, ventas, clientes, última tasa,
+  cliente y datos de pago. No viaja a ningún servidor.
 - **Restablecer demo** reemplaza el catálogo con 8 productos de ejemplo y vacía
   la cotización; no borra la tasa ni los datos de pago.
 - Exporta el catálogo a CSV antes de cambiar de teléfono o borrar datos del
-  navegador. Los datos de pago no se exportan.
+  navegador. El CSV solo incluye productos; los datos de pago no se exportan.
+
+## Respaldo y restauración
+
+En **Ajustes → Datos y respaldo** está el respaldo completo:
+
+- **Exportar respaldo** descarga un archivo JSON
+  (`VentaFacil-Respaldo-AAAAMMDD.json`) con todo: productos, ventas, clientes,
+  ajustes (datos de pago y tasa BCV) y la cotización en curso. Guárdalo fuera
+  del teléfono (correo, Drive, computadora).
+- **Importar respaldo** lee ese archivo y reemplaza los datos actuales después
+  de pedir confirmación. Si el archivo no es un respaldo válido de VentaFácil,
+  la app lo rechaza sin tocar tus datos.
+- El respaldo es solo un archivo en tu poder: no hay nube ni cuentas. Para
+  pasar la tienda a otro teléfono, exporta en uno e importa en el otro.
 
 ## Límites de esta versión
 
 - No hay sincronización entre dispositivos ni respaldo en la nube.
 - No envía mensajes por sí sola: abre WhatsApp para que confirmes el chat y el
   envío.
-- No hay cuentas de usuario ni historial de ventas.
+- No hay cuentas de usuario.

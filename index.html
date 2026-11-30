@@ -332,6 +332,26 @@ input[aria-invalid="true"] { border-color: var(--danger); background: var(--dang
 .prod__actions { display: flex; gap: 4px; flex: none; }
 .catalog-toolbar { display: flex; flex-wrap: wrap; gap: 7px; }
 .catalog-toolbar .btn { flex: 1 1 auto; }
+.sales-total { display: flex; align-items: baseline; gap: 8px; margin: 3px 0; }
+.sales-total strong { font-size: 19px; letter-spacing: -.02em; }
+.sales { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.sales-day__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 2px; }
+.sales-day__head strong { font-size: 14px; }
+.sale { border-top: 1px solid var(--line); }
+.sale__head { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; background: none; border: 0; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.sale__main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.sale__main strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sale__total { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-weight: 750; font-size: 14px; white-space: nowrap; }
+.sale__items { padding: 0 0 10px; }
+.sale__items ul { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted); }
+.sale__items li { display: flex; justify-content: space-between; gap: 10px; }
+.customers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.customers li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.customers li:first-child { border-top: 0; padding-top: 2px; }
+.customers__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.customers__info strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.customers__actions { display: flex; gap: 2px; }
+.customers__pick { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; padding: 0; background: none; border: 0; cursor: pointer; text-align: left; font: inherit; color: inherit; }
 
 /* ---------- Settings ---------- */
 .rate-line { display: flex; align-items: baseline; gap: 6px; margin: 4px 0 3px; }
@@ -507,6 +527,11 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       <div class="field">
         <label for="customerName">Nombre del cliente</label>
         <input type="text" id="customerName" name="customer" placeholder="Ej. Ana Pérez" autocomplete="name" maxlength="80" enterkeyhint="done">
+        <span class="field-help" id="customerPhoneHint" hidden></span>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn--secondary btn--sm" id="chooseCustomer" type="button">Elegir de guardados</button>
+        <button class="btn btn--secondary btn--sm" id="saveCustomer" type="button" hidden>Guardar este cliente</button>
       </div>
     </section>
 
@@ -623,6 +648,34 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     </section>
   </section>
 
+  <!-- ============ VENTAS ============ -->
+  <section class="view" id="view-sales" data-view="sales" aria-labelledby="salesTitle" hidden>
+    <div class="viewhead">
+      <h1 id="salesTitle">Ventas</h1>
+      <p>Historial de ventas registradas al generar cada recibo. Todo se guarda en este teléfono.</p>
+    </div>
+
+    <section class="panel" aria-labelledby="salesSummaryTitle">
+      <div class="panel__head">
+        <h2 id="salesSummaryTitle">Resumen</h2>
+        <span class="hint" id="salesCount"></span>
+      </div>
+      <p class="sales-total"><strong id="salesTodayTotal">$0,00</strong><span class="hint" id="salesTodayMeta">hoy · 0 ventas</span></p>
+      <p class="sales-total"><strong id="salesWeekTotal">$0,00</strong><span class="hint">últimos 7 días</span></p>
+    </section>
+
+    <section class="panel" aria-labelledby="salesListTitle">
+      <div class="panel__head">
+        <h2 id="salesListTitle">Historial</h2>
+      </div>
+      <ul class="sales" id="salesList" aria-label="Historial de ventas"></ul>
+      <p class="empty" id="salesEmpty" hidden>
+        <strong>Sin ventas todavía</strong>
+        Las ventas aparecen aquí cuando generes un recibo.
+      </p>
+    </section>
+  </section>
+
   <!-- ============ AJUSTES ============ -->
   <section class="view" id="view-settings" data-view="settings" aria-labelledby="settingsTitle" hidden>
     <div class="viewhead">
@@ -659,6 +712,19 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       </form>
     </section>
 
+    <section class="panel" aria-labelledby="customersTitle">
+      <div class="panel__head">
+        <h2 id="customersTitle">Clientes guardados</h2>
+        <button class="btn btn--secondary btn--sm" id="newCustomer" type="button">Nuevo cliente</button>
+      </div>
+      <p class="panel__intro">Los clientes frecuentes, con su número de WhatsApp para enviarles la cotización directo.</p>
+      <ul class="customers" id="customerList" aria-label="Clientes guardados"></ul>
+      <p class="empty" id="customerEmpty" hidden>
+        <strong>Sin clientes guardados</strong>
+        Agrega el primero con “Nuevo cliente”.
+      </p>
+    </section>
+
     <section class="panel" aria-labelledby="dataTitle">
       <h2 id="dataTitle">Datos y respaldo</h2>
       <div class="setting-row">
@@ -675,6 +741,21 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
         </div>
         <button class="btn btn--secondary btn--sm" id="importCsvSettings" type="button">Importar</button>
       </div>
+      <div class="setting-row">
+        <div>
+          <p><strong>Exportar respaldo</strong></p>
+          <p class="field-help">Descarga un archivo JSON con productos, ventas, clientes, ajustes y tasa.</p>
+        </div>
+        <button class="btn btn--secondary btn--sm" id="exportBackup" type="button">Exportar</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <p><strong>Importar respaldo</strong></p>
+          <p class="field-help">Restaura un respaldo y reemplaza los datos actuales.</p>
+        </div>
+        <button class="btn btn--secondary btn--sm" id="importBackup" type="button">Importar</button>
+      </div>
+      <input type="file" id="backupInput" accept=".json,application/json" hidden>
       <div class="setting-row">
         <div>
           <p><strong>Restablecer demo</strong></p>
@@ -695,7 +776,7 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     <section class="panel" aria-labelledby="aboutTitle">
       <h2 id="aboutTitle">Acerca de</h2>
       <p class="about">
-        VentaFácil VZ funciona sin cuenta, sin servidor y sin base de datos. Los productos, la tasa y los datos de pago
+        VentaFácil VZ funciona sin cuenta, sin servidor y sin base de datos. Los productos, las ventas, los clientes, la tasa y los datos de pago
         se guardan solo en este navegador (localStorage). La tasa de referencia se consulta desde
         DolarAPI Venezuela (BCV) y también puede ingresarse a mano. Verifica siempre la tasa oficial antes de cerrar una venta.
       </p>
@@ -716,6 +797,12 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       <path d="M21 8.5 12 3 3 8.5v7L12 21l9-5.5z"/><path d="m3.3 8.6 8.7 5.2 8.7-5.2M12 13.8V21"/>
     </svg>
     Catálogo
+  </button>
+  <button type="button" data-target="sales" aria-controls="view-sales">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 20V11M10 20V4M16 20v-6M21 20H3"/>
+    </svg>
+    Ventas
   </button>
   <button type="button" data-target="settings" aria-controls="view-settings">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -779,6 +866,58 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     <form method="dialog" class="dialog__actions">
       <button class="btn btn--secondary" value="cancel" autofocus>Cancelar</button>
       <button class="btn btn--danger" id="confirmAccept" value="confirm">Confirmar</button>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="customerPickerDialog" aria-labelledby="customerPickerTitle">
+  <div class="dialog__body">
+    <div class="dialog__head">
+      <div>
+        <h2 id="customerPickerTitle">Clientes guardados</h2>
+        <p>Toca un cliente para usarlo en la cotización.</p>
+      </div>
+      <button class="icon-btn dialog__close" type="button" data-close-dialog aria-label="Cerrar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <ul class="customers" id="customerPickerList"></ul>
+    <p class="empty" id="customerPickerEmpty" hidden>
+      <strong>Sin clientes guardados</strong>
+      Guarda un cliente desde la cotización o desde Ajustes.
+    </p>
+    <div class="dialog__actions">
+      <button class="btn btn--primary" id="newCustomerFromPicker" type="button">Nuevo cliente</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="customerDialog" aria-labelledby="customerDialogTitle">
+  <div class="dialog__body">
+    <div class="dialog__head">
+      <div>
+        <h2 id="customerDialogTitle">Nuevo cliente</h2>
+        <p id="customerDialogSub">Se guarda solo en este teléfono.</p>
+      </div>
+      <button class="icon-btn dialog__close" type="button" data-close-dialog aria-label="Cerrar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <form id="customerForm" class="dialog__form" novalidate>
+      <div class="field">
+        <label for="cName">Nombre</label>
+        <input type="text" id="cName" name="name" maxlength="80" autocomplete="name" required aria-describedby="cNameError">
+        <p class="field-error" id="cNameError" hidden></p>
+      </div>
+      <div class="field">
+        <label for="cPhone">Teléfono de WhatsApp</label>
+        <input type="tel" id="cPhone" name="phone" inputmode="tel" placeholder="0414-1234567" autocomplete="tel" aria-describedby="cPhoneHelp cPhoneError">
+        <span class="field-help" id="cPhoneHelp">Opcional. Con el número, el envío por WhatsApp abre directo el chat del cliente.</span>
+        <p class="field-error" id="cPhoneError" hidden></p>
+      </div>
+      <div class="dialog__actions">
+        <button class="btn btn--primary btn--block" type="submit">Guardar cliente</button>
+      </div>
     </form>
   </div>
 </dialog>
@@ -944,7 +1083,9 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
   const K = {
     products: 'vfz.products.v1',
     settings: 'vfz.settings.v1',
-    cart: 'vfz.cart.v1'
+    cart: 'vfz.cart.v1',
+    sales: 'vfz.sales.v1',
+    customers: 'vfz.customers.v1'
   };
 
   function readStore(key, fallback) {
@@ -1011,6 +1152,83 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     return seeded;
   }
 
+  /* ---------- Sales history ---------- */
+  const MAX_SALES = 500;
+
+  function normalizeSale(sale) {
+    if (!sale || typeof sale !== 'object') return null;
+    const items = Array.isArray(sale.items) ? sale.items.map((item) => {
+      if (!item || typeof item !== 'object') return null;
+      const name = String(item.name || '').trim();
+      const qty = Math.floor(Number(item.qty));
+      const price = Number(item.price_usd);
+      if (!name || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(price) || price < 0) return null;
+      return { name, qty, price_usd: round2(price) };
+    }).filter(Boolean) : [];
+    if (!items.length) return null;
+    const totalUsd = Number(sale.totalUsd);
+    const totalBs = Number(sale.totalBs);
+    if (!Number.isFinite(totalUsd) || totalUsd < 0 || !Number.isFinite(totalBs) || totalBs < 0) return null;
+    const date = typeof sale.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(sale.date) ? sale.date : null;
+    if (!date) return null;
+    return {
+      id: String(sale.id || uid()),
+      date,
+      createdAt: typeof sale.createdAt === 'string' ? sale.createdAt : new Date().toISOString(),
+      client: typeof sale.client === 'string' ? sale.client : '',
+      method: typeof sale.method === 'string' ? sale.method : '',
+      reference: typeof sale.reference === 'string' ? sale.reference : '',
+      items,
+      totalUsd: round2(totalUsd),
+      totalBs: round2(totalBs),
+      rate: Number.isFinite(Number(sale.rate)) && Number(sale.rate) > 0 ? round4(Number(sale.rate)) : null
+    };
+  }
+
+  function loadSales() {
+    const raw = readStore(K.sales, null);
+    if (!Array.isArray(raw)) return [];
+    return raw.map(normalizeSale).filter(Boolean).slice(0, MAX_SALES);
+  }
+
+  /* ---------- Saved customers ---------- */
+  const MAX_CUSTOMERS = 200;
+
+  function normalizeCustomer(customer) {
+    if (!customer || typeof customer !== 'object') return null;
+    const name = String(customer.name || '').trim();
+    if (!name) return null;
+    return {
+      id: String(customer.id || uid()),
+      name,
+      phone: typeof customer.phone === 'string' ? customer.phone.trim() : ''
+    };
+  }
+
+  function loadCustomers() {
+    const raw = readStore(K.customers, null);
+    if (!Array.isArray(raw)) return [];
+    return raw.map(normalizeCustomer).filter(Boolean).slice(0, MAX_CUSTOMERS);
+  }
+
+  // Número listo para wa.me: solo dígitos, con código de país 58.
+  // Acepta 0414-1234567, 4141234567 o 584141234567.
+  function waNumber(customer) {
+    if (!customer || !customer.phone) return '';
+    const digits = String(customer.phone).replace(/\D/g, '');
+    if (!digits) return '';
+    if (digits.startsWith('58')) return digits;
+    if (digits.startsWith('0')) return '58' + digits.slice(1);
+    if (digits.length === 10 && digits.startsWith('4')) return '58' + digits;
+    return digits;
+  }
+
+  function customerByName(name) {
+    const needle = String(name || '').trim().toLowerCase();
+    if (!needle) return null;
+    return state.customers.find((customer) => customer.name.toLowerCase() === needle) || null;
+  }
+
   /* ---------- Payment definitions ---------- */
   const PAY_DEFS = {
     pagoMovil: {
@@ -1059,20 +1277,22 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     return { rate: null, customer: '', payments, receipt: { method: RECEIPT_METHODS[0] } };
   }
 
-  function loadSettings() {
-    const raw = readStore(K.settings, {}) || {};
+  // Normaliza unos ajustes (de localStorage o de un respaldo) sobre los valores
+  // por defecto: nunca devuelve pagos, tasa o método incompletos.
+  function normalizeSettings(raw) {
+    const source = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
     const defaults = defaultSettings();
     const payments = {};
     for (const [key, def] of Object.entries(PAY_DEFS)) {
-      const source = (raw.payments && raw.payments[key]) || {};
-      payments[key] = { ...defaults.payments[key], ...source };
+      const paymentSource = (source.payments && source.payments[key]) || {};
+      payments[key] = { ...defaults.payments[key], ...paymentSource };
       payments[key].enabled = Boolean(payments[key].enabled);
       for (const field of def.fields) {
         payments[key][field.k] = typeof payments[key][field.k] === 'string' ? payments[key][field.k] : '';
       }
     }
     let rate = null;
-    const storedRate = raw.rate;
+    const storedRate = source.rate;
     if (storedRate && Number.isFinite(Number(storedRate.value)) && Number(storedRate.value) > 0) {
       rate = {
         value: round4(Number(storedRate.value)),
@@ -1081,21 +1301,28 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
         source: typeof storedRate.source === 'string' ? storedRate.source : 'Tasa manual'
       };
     }
-    const savedReceipt = raw.receipt && RECEIPT_METHODS.includes(raw.receipt.method)
-      ? { method: raw.receipt.method }
+    const savedReceipt = source.receipt && RECEIPT_METHODS.includes(source.receipt.method)
+      ? { method: source.receipt.method }
       : { method: RECEIPT_METHODS[0] };
     return {
       rate,
-      customer: typeof raw.customer === 'string' ? raw.customer : '',
+      customer: typeof source.customer === 'string' ? source.customer : '',
       payments,
       receipt: savedReceipt
     };
+  }
+
+  function loadSettings() {
+    return normalizeSettings(readStore(K.settings, {}) || {});
   }
 
   const state = {
     products: loadProducts(),
     settings: loadSettings(),
     cart: readStore(K.cart, {}) || {},
+    sales: loadSales(),
+    customers: loadCustomers(),
+    editingCustomerId: null,
     quoteCategory: 'Todos',
     catalogCategory: 'Todos',
     editingId: null,
@@ -1116,6 +1343,8 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
   const saveProducts = () => writeStore(K.products, state.products);
   const saveSettings = () => writeStore(K.settings, state.settings);
   const saveCart = () => writeStore(K.cart, state.cart);
+  const saveSales = () => writeStore(K.sales, state.sales);
+  const saveCustomers = () => writeStore(K.customers, state.customers);
 
   /* ---------- Toasts ---------- */
   let toastTimer;
@@ -1541,6 +1770,143 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     ).join('');
   }
 
+  /* ---------- Sales history ---------- */
+  function salesDayLabel(dateISO) {
+    if (dateISO === isoToday()) return 'Hoy';
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yISO = yesterday.getFullYear() + '-' + String(yesterday.getMonth() + 1).padStart(2, '0') + '-' + String(yesterday.getDate()).padStart(2, '0');
+    if (dateISO === yISO) return 'Ayer';
+    const parsed = parseDate(dateISO + 'T00:00:00');
+    return parsed ? fmtDate.format(parsed) : dateISO;
+  }
+
+  function saleRow(sale) {
+    const time = (() => {
+      const d = parseDate(sale.createdAt);
+      return d ? d.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' }) : '';
+    })();
+    const itemsHtml = sale.items.map((item) =>
+      '<li><span>' + esc(item.qty + ' × ' + item.name) + '</span><span>' + moneyUSD(item.price_usd * item.qty) + '</span></li>'
+    ).join('');
+    return '<div class="sale" data-sale="' + esc(sale.id) + '">' +
+      '<button type="button" class="sale__head" data-action="toggle" aria-expanded="false">' +
+        '<span class="sale__main"><strong>' + esc(sale.client || 'Cliente ocasional') + '</strong>' +
+        '<span class="hint">' + esc(time) + (sale.method ? ' · ' + esc(sale.method) : '') + '</span></span>' +
+        '<span class="sale__total">' + moneyUSD(sale.totalUsd) + '<span class="hint">' + moneyBs(sale.totalBs) + '</span></span>' +
+      '</button>' +
+      '<div class="sale__items" hidden><ul>' + itemsHtml + '</ul>' +
+      (sale.reference ? '<p class="hint">Ref: ' + esc(sale.reference) + '</p>' : '') +
+      '<button type="button" class="link-btn" data-action="delete">Eliminar venta</button></div>' +
+    '</div>';
+  }
+
+  function renderSales() {
+    const host = $('#salesList');
+    if (!host) return;
+    const sales = state.sales;
+    const today = isoToday();
+    const weekStartDate = new Date();
+    weekStartDate.setDate(weekStartDate.getDate() - 6);
+    const weekStart = weekStartDate.getFullYear() + '-' + String(weekStartDate.getMonth() + 1).padStart(2, '0') + '-' + String(weekStartDate.getDate()).padStart(2, '0');
+    let todayUsd = 0, todayBs = 0, todayCount = 0, weekUsd = 0, weekBs = 0;
+    for (const sale of sales) {
+      if (sale.date === today) { todayUsd += sale.totalUsd; todayBs += sale.totalBs; todayCount++; }
+      if (sale.date >= weekStart) { weekUsd += sale.totalUsd; weekBs += sale.totalBs; }
+    }
+    $('#salesCount').textContent = sales.length + (sales.length === 1 ? ' venta registrada' : ' ventas registradas');
+    $('#salesTodayTotal').textContent = moneyUSD(round2(todayUsd));
+    $('#salesTodayMeta').textContent = 'hoy · ' + todayCount + (todayCount === 1 ? ' venta' : ' ventas') + ' · ' + moneyBs(round2(todayBs));
+    $('#salesWeekTotal').textContent = moneyUSD(round2(weekUsd));
+
+    const byDay = new Map();
+    for (const sale of sales) {
+      if (!byDay.has(sale.date)) byDay.set(sale.date, []);
+      byDay.get(sale.date).push(sale);
+    }
+    const days = [...byDay.keys()].sort().reverse();
+    $('#salesEmpty').hidden = days.length > 0;
+    host.innerHTML = days.map((day) => {
+      const list = byDay.get(day);
+      const dayUsd = round2(list.reduce((sum, sale) => sum + sale.totalUsd, 0));
+      const dayBs = round2(list.reduce((sum, sale) => sum + sale.totalBs, 0));
+      return '<li class="sales-day">' +
+        '<div class="sales-day__head"><strong>' + esc(salesDayLabel(day)) + '</strong>' +
+        '<span class="hint">' + list.length + (list.length === 1 ? ' venta' : ' ventas') + ' · ' + moneyUSD(dayUsd) + ' · ' + moneyBs(dayBs) + '</span></div>' +
+        list.map((sale) => saleRow(sale)).join('') +
+      '</li>';
+    }).join('');
+  }
+
+  /* ---------- Saved customers ---------- */
+  function currentCustomerName() {
+    return ($('#customerName').value || state.settings.customer || '').trim();
+  }
+
+  function sortedCustomers() {
+    return [...state.customers].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  }
+
+  function renderCustomers() {
+    const host = $('#customerList');
+    if (!host) return;
+    const list = sortedCustomers();
+    $('#customerEmpty').hidden = list.length > 0;
+    host.innerHTML = list.map((customer) =>
+      '<li>' +
+        '<div class="customers__info"><strong>' + esc(customer.name) + '</strong>' +
+        '<span class="hint">' + (customer.phone ? esc(customer.phone) : 'Sin número de WhatsApp') + '</span></div>' +
+        '<div class="customers__actions">' +
+          '<button type="button" class="icon-btn" data-edit-customer="' + esc(customer.id) + '" aria-label="Editar ' + esc(customer.name) + '">' +
+            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>' +
+          '</button>' +
+          '<button type="button" class="icon-btn icon-btn--danger" data-del-customer="' + esc(customer.id) + '" aria-label="Eliminar ' + esc(customer.name) + '">' +
+            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6"/></svg>' +
+          '</button>' +
+        '</div>' +
+      '</li>'
+    ).join('');
+  }
+
+  function renderCustomerHint() {
+    const name = currentCustomerName();
+    const customer = customerByName(name);
+    const hint = $('#customerPhoneHint');
+    if (customer && customer.phone) {
+      hint.hidden = false;
+      hint.textContent = 'WhatsApp: ' + customer.phone + ' · el envío abrirá directo su chat.';
+    } else {
+      hint.hidden = true;
+    }
+    $('#saveCustomer').hidden = !name || !!customer;
+  }
+
+  function openCustomerDialog(id) {
+    const customer = id ? state.customers.find((entry) => entry.id === id) : null;
+    state.editingCustomerId = customer ? customer.id : null;
+    $('#customerDialogTitle').textContent = customer ? 'Editar cliente' : 'Nuevo cliente';
+    $('#cName').value = customer ? customer.name : currentCustomerName();
+    $('#cPhone').value = customer ? customer.phone : '';
+    setFieldError('cName', 'cNameError', '');
+    setFieldError('cPhone', 'cPhoneError', '');
+    const dialog = $('#customerDialog');
+    if (!dialog.open) dialog.showModal();
+    requestAnimationFrame(() => (customer ? $('#cPhone') : $('#cName')).focus());
+  }
+
+  function openCustomerPicker() {
+    const list = sortedCustomers();
+    $('#customerPickerEmpty').hidden = list.length > 0;
+    $('#customerPickerList').innerHTML = list.map((customer) =>
+      '<li><button type="button" class="customers__pick" data-pick="' + esc(customer.id) + '">' +
+        '<span class="customers__info"><strong>' + esc(customer.name) + '</strong>' +
+        '<span class="hint">' + (customer.phone ? esc(customer.phone) : 'Sin número de WhatsApp') + '</span></span>' +
+      '</button></li>'
+    ).join('');
+    const dialog = $('#customerPickerDialog');
+    if (!dialog.open) dialog.showModal();
+  }
+
   function renderPaymentSummary() {
     const enabled = paymentEntries().filter(({ payment }) => payment.enabled);
     const complete = enabled.filter(({ bits }) => bits.length).map(({ def }) => def.label);
@@ -1559,7 +1925,7 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       $('#appDataInfo').textContent = state.products.length + ' productos · ' +
         (bytes / 1024).toFixed(1).replace('.', ',') + ' KB guardados en este navegador.';
     } catch {
-      $('#appDataInfo').textContent = state.products.length + ' productos guardados en este navegador.';
+      $('#appDataInfo').textContent = state.products.length + ' productos, ' + state.sales.length + ' ventas y ' + state.customers.length + ' clientes guardados en este navegador.';
     }
   }
 
@@ -1569,6 +1935,9 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     renderCart();
     renderTotals();
     renderCatalog();
+    renderSales();
+    renderCustomers();
+    renderCustomerHint();
     renderPaymentSummary();
     updateDataInfo();
   }
@@ -1757,6 +2126,112 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     toast('Catálogo exportado.');
   }
 
+  /* ---------- Respaldo (backup / restore) ---------- */
+  const BACKUP_APP = 'VentaFacilVZ';
+  const BACKUP_VERSION = 1;
+
+  function buildBackup() {
+    return {
+      app: BACKUP_APP,
+      version: BACKUP_VERSION,
+      exportedAt: new Date().toISOString(),
+      data: {
+        products: state.products,
+        settings: state.settings,
+        cart: state.cart,
+        sales: state.sales,
+        customers: state.customers
+      }
+    };
+  }
+
+  function exportBackup() {
+    const json = JSON.stringify(buildBackup(), null, 2);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'VentaFacil-Respaldo-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast('Respaldo exportado.');
+  }
+
+  // Deja solo las líneas del carrito que apuntan a productos del catálogo
+  // ya restaurado, con cantidades enteras positivas (igual que al arrancar).
+  function sanitizeCart(cart, products) {
+    const clean = {};
+    if (!cart || typeof cart !== 'object' || Array.isArray(cart)) return clean;
+    const validIds = new Set(products.map((p) => p.id));
+    for (const [id, qty] of Object.entries(cart)) {
+      const n = Math.floor(Number(qty));
+      if (validIds.has(id) && Number.isFinite(n) && n > 0) clean[id] = n;
+    }
+    return clean;
+  }
+
+  // Valida un archivo de respaldo sin tocar los datos: devuelve { ok: true, data }
+  // con cada sección normalizada con las mismas reglas que al cargar, o
+  // { ok: false } si el archivo no es un respaldo válido. Las secciones que
+  // faltan o vienen mal formadas se ignoran (se conservan los datos actuales).
+  function parseBackup(text) {
+    let parsed;
+    try {
+      parsed = JSON.parse(String(text).replace(/^\uFEFF/, ''));
+    } catch (error) {
+      return { ok: false, error: 'JSON inválido' };
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, error: 'Formato inválido' };
+    }
+    if (parsed.app !== undefined && parsed.app !== BACKUP_APP) {
+      return { ok: false, error: 'No es un respaldo de VentaFácil' };
+    }
+    if (parsed.version !== undefined && parsed.version !== BACKUP_VERSION) {
+      return { ok: false, error: 'Versión de respaldo no compatible' };
+    }
+    const raw = parsed.data;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return { ok: false, error: 'Sin datos' };
+    }
+    const data = {};
+    if (Array.isArray(raw.products)) data.products = raw.products.map(normalizeProduct).filter(Boolean);
+    if (raw.settings !== undefined) data.settings = normalizeSettings(raw.settings);
+    if (raw.cart !== undefined && raw.cart !== null && typeof raw.cart === 'object' && !Array.isArray(raw.cart)) {
+      data.cart = raw.cart;
+    }
+    if (Array.isArray(raw.sales)) data.sales = raw.sales.map(normalizeSale).filter(Boolean).slice(0, MAX_SALES);
+    if (Array.isArray(raw.customers)) data.customers = raw.customers.map(normalizeCustomer).filter(Boolean).slice(0, MAX_CUSTOMERS);
+    if (!('products' in data) && !('settings' in data) && !('cart' in data) && !('sales' in data) && !('customers' in data)) {
+      return { ok: false, error: 'Sin datos' };
+    }
+    return { ok: true, data, exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : null };
+  }
+
+  // Reemplaza los datos actuales con los del respaldo y los guarda.
+  function applyBackup(data) {
+    if (Array.isArray(data.products)) state.products = data.products;
+    if (data.settings) state.settings = data.settings;
+    if (Array.isArray(data.sales)) state.sales = data.sales;
+    if (Array.isArray(data.customers)) state.customers = data.customers;
+    if (data.cart !== undefined) state.cart = sanitizeCart(data.cart, state.products);
+    saveProducts();
+    saveSettings();
+    saveCart();
+    saveSales();
+    saveCustomers();
+  }
+
+  function backupSummary(data) {
+    return {
+      products: Array.isArray(data.products) ? data.products.length : state.products.length,
+      sales: Array.isArray(data.sales) ? data.sales.length : state.sales.length,
+      customers: Array.isArray(data.customers) ? data.customers.length : state.customers.length
+    };
+  }
+
   /* ---------- Message ---------- */
   function buildMessage() {
     const items = cartItems();
@@ -1788,8 +2263,10 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     return lines.join('\n');
   }
 
-  function shareWhatsApp(text) {
-    const url = 'https://wa.me/?text=' + encodeURIComponent(text);
+  function shareWhatsApp(text, phone) {
+    const url = phone
+      ? 'https://wa.me/' + phone + '?text=' + encodeURIComponent(text)
+      : 'https://wa.me/?text=' + encodeURIComponent(text);
     const link = document.createElement('a');
     link.href = url;
     link.target = '_blank';
@@ -1890,6 +2367,29 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     const dialog = $('#receiptDialog');
     if (!dialog.open) dialog.showModal();
     requestAnimationFrame(() => $('#rClient').focus());
+  }
+
+  // Guarda la venta en el historial local. Se registra cada vez que se
+  // genera un recibo, porque el recibo es la confirmación de la venta; la
+  // casilla "Descontar del stock" solo controla el inventario.
+  function recordSale({ items, sums, clientName, method, reference, dateISO, rate }) {
+    const sale = normalizeSale({
+      id: uid(),
+      date: dateISO,
+      createdAt: new Date().toISOString(),
+      client: clientName,
+      method,
+      reference,
+      items: items.map(({ product, qty }) => ({ name: product.name, qty, price_usd: product.price_usd })),
+      totalUsd: sums.usd,
+      totalBs: sums.bs,
+      rate: rate ? rate.value : null
+    });
+    if (!sale) return;
+    state.sales.unshift(sale);
+    if (state.sales.length > MAX_SALES) state.sales.length = MAX_SALES;
+    saveSales();
+    renderSales();
   }
 
   // Resta del stock las cantidades de una cotización ya vendida. Solo toca
@@ -2156,6 +2656,9 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       }
     }
 
+    // El recibo confirma la venta: queda registrada en el historial.
+    recordSale({ items, sums, clientName, method, reference, dateISO, rate });
+
     $('#receiptDialog').close();
     toast('Recibo generado' + stockMessage, { duration: 4000 });
     openShareDialog();
@@ -2212,7 +2715,7 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
   }
 
   async function openWhatsAppForReceipt() {
-    shareWhatsApp(SHARE_WA_TEXT);
+    shareWhatsApp(SHARE_WA_TEXT, waNumber(customerByName(($('#rClient').value || '').trim())));
     const copied = await copyTextQuiet(SHARE_COPY_TEXT);
     toast(copied
       ? 'Mensaje copiado. Adjunta el PDF desde Descargas.'
@@ -2365,8 +2868,82 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       customerTimer = setTimeout(() => {
         state.settings.customer = $('#customerName').value.trim();
         saveSettings();
+        renderCustomerHint();
         updateDataInfo();
       }, 300);
+    });
+    $('#chooseCustomer').addEventListener('click', openCustomerPicker);
+    $('#saveCustomer').addEventListener('click', () => openCustomerDialog(null));
+    $('#customerPickerList').addEventListener('click', (event) => {
+      const pick = event.target.closest('[data-pick]');
+      if (!pick) return;
+      const customer = state.customers.find((entry) => entry.id === pick.dataset.pick);
+      if (!customer) return;
+      $('#customerName').value = customer.name;
+      state.settings.customer = customer.name;
+      saveSettings();
+      renderCustomerHint();
+      $('#customerPickerDialog').close();
+      toast(customer.name + ' seleccionado.');
+    });
+    $('#newCustomerFromPicker').addEventListener('click', () => {
+      $('#customerPickerDialog').close();
+      openCustomerDialog(null);
+    });
+    $('#newCustomer').addEventListener('click', () => openCustomerDialog(null));
+    $('#customerForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const name = $('#cName').value.trim();
+      const phone = $('#cPhone').value.trim();
+      const digits = phone.replace(/\D/g, '');
+      let firstInvalid = null;
+      if (!name) {
+        setFieldError('cName', 'cNameError', 'Escribe el nombre del cliente.');
+        firstInvalid = firstInvalid || 'cName';
+      } else setFieldError('cName', 'cNameError', '');
+      if (phone && (digits.length < 7 || digits.length > 15)) {
+        setFieldError('cPhone', 'cPhoneError', 'Escribe un número válido o déjalo vacío.');
+        firstInvalid = firstInvalid || 'cPhone';
+      } else setFieldError('cPhone', 'cPhoneError', '');
+      if (firstInvalid) { $('#' + firstInvalid).focus(); return; }
+
+      const data = { name, phone };
+      if (state.editingCustomerId) {
+        const index = state.customers.findIndex((entry) => entry.id === state.editingCustomerId);
+        if (index > -1) state.customers[index] = { ...state.customers[index], ...data };
+        toast('Cliente actualizado.');
+      } else {
+        state.customers.push({ id: uid(), ...data });
+        toast('Cliente guardado.');
+      }
+      state.editingCustomerId = null;
+      saveCustomers();
+      $('#customerDialog').close();
+      renderCustomers();
+      renderCustomerHint();
+    });
+    for (const [inputId, errorId] of [['cName', 'cNameError'], ['cPhone', 'cPhoneError']]) {
+      $('#' + inputId).addEventListener('input', () => setFieldError(inputId, errorId, ''));
+    }
+    $('#customerList').addEventListener('click', (event) => {
+      const edit = event.target.closest('[data-edit-customer]');
+      if (edit) { openCustomerDialog(edit.dataset.editCustomer); return; }
+      const del = event.target.closest('[data-del-customer]');
+      if (!del) return;
+      const customer = state.customers.find((entry) => entry.id === del.dataset.delCustomer);
+      if (!customer) return;
+      askConfirm({
+        title: '¿Eliminar "' + customer.name + '"?',
+        message: 'Se quitará de los clientes guardados. Las ventas registradas con ese nombre no cambian.',
+        accept: 'Eliminar',
+        onAccept: () => {
+          state.customers = state.customers.filter((entry) => entry.id !== customer.id);
+          saveCustomers();
+          renderCustomers();
+          renderCustomerHint();
+          toast('Cliente eliminado.');
+        }
+      });
     });
 
     // Search & categories
@@ -2407,6 +2984,34 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       renderPicker();
       renderTotals();
     });
+    $('#salesList').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-action]');
+      if (!button) return;
+      const saleEl = button.closest('[data-sale]');
+      if (!saleEl) return;
+      const sale = state.sales.find((entry) => entry.id === saleEl.dataset.sale);
+      if (!sale) return;
+      if (button.dataset.action === 'toggle') {
+        const items = saleEl.querySelector('.sale__items');
+        const open = items.hidden;
+        items.hidden = !open;
+        button.setAttribute('aria-expanded', String(open));
+        return;
+      }
+      if (button.dataset.action === 'delete') {
+        askConfirm({
+          title: '¿Eliminar esta venta?',
+          message: 'Se quitará del historial. El stock no cambia.',
+          accept: 'Eliminar',
+          onAccept: () => {
+            state.sales = state.sales.filter((entry) => entry.id !== sale.id);
+            saveSales();
+            renderSales();
+            toast('Venta eliminada.');
+          }
+        });
+      }
+    });
     $('#clearCart').addEventListener('click', () => {
       if (!cartItems().length) return;
       askConfirm({
@@ -2426,7 +3031,7 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
 
     // Send / copy / preview
     $('#sendWa').addEventListener('click', () => {
-      if (ensureReady()) shareWhatsApp(buildMessage());
+      if (ensureReady()) shareWhatsApp(buildMessage(), waNumber(customerByName(currentCustomerName())));
     });
     $('#copyMsg').addEventListener('click', () => {
       if (ensureReady()) copyMessage(buildMessage());
@@ -2435,7 +3040,7 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       if (ensureReady()) openPreview();
     });
     $('#previewCopy').addEventListener('click', () => copyMessage(buildMessage()));
-    $('#previewSend').addEventListener('click', () => shareWhatsApp(buildMessage()));
+    $('#previewSend').addEventListener('click', () => shareWhatsApp(buildMessage(), waNumber(customerByName(currentCustomerName()))));
 
     // Receipt PDF
     $('#receiptPdf').addEventListener('click', openReceiptDialog);
@@ -2603,6 +3208,40 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
         console.error('Error al importar CSV', error);
         toast('No se pudo leer el CSV. Revisa el formato.');
       }
+    });
+
+    // Respaldo
+    $('#exportBackup').addEventListener('click', exportBackup);
+    $('#importBackup').addEventListener('click', () => $('#backupInput').click());
+    $('#backupInput').addEventListener('change', async (event) => {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      let parsed;
+      try {
+        parsed = parseBackup(await file.text());
+      } catch (error) {
+        console.error('Error al leer el respaldo', error);
+        toast('No se pudo leer el archivo de respaldo.');
+        return;
+      }
+      if (!parsed.ok) {
+        toast('Ese archivo no es un respaldo válido de VentaFácil.');
+        return;
+      }
+      const counts = backupSummary(parsed.data);
+      const backupDate = parseDate(parsed.exportedAt);
+      const dateLabel = backupDate ? fmtDate.format(backupDate) : 'sin fecha';
+      askConfirm({
+        title: '¿Importar respaldo?',
+        message: 'Se reemplazarán tus datos actuales con el respaldo del ' + dateLabel + ': ' + counts.products + ' productos, ' + counts.sales + ' ventas y ' + counts.customers + ' clientes. Esta acción no se puede deshacer.',
+        accept: 'Importar',
+        onAccept: () => {
+          applyBackup(parsed.data);
+          renderAll();
+          toast('Respaldo importado.');
+        }
+      });
     });
 
     // Reset demo
