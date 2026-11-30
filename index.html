@@ -766,6 +766,42 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       <p class="about" id="appDataInfo" style="margin-top: 12px;"></p>
     </section>
 
+    <section class="panel" aria-labelledby="syncTitle">
+      <h2 id="syncTitle">Sincronización</h2>
+      <p class="panel__intro">Usa la misma tienda en otro teléfono con Supabase (gratis). Sin conexión, la app sigue igual: los datos viven en este teléfono.</p>
+      <p class="settings-meta" id="syncStatus">Sin configurar.</p>
+      <form id="syncForm" class="dialog__form" novalidate>
+        <div class="field">
+          <label for="syncUrl">URL del proyecto Supabase</label>
+          <input type="url" id="syncUrl" placeholder="https://xyzcompany.supabase.co" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="syncAnonKey">Clave anónima (anon key)</label>
+          <input type="text" id="syncAnonKey" placeholder="eyJhbGciOi…" autocomplete="off">
+          <span class="field-help">Es la clave pública del proyecto (anon/public), no la secreta (service_role).</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn--primary btn--sm" type="submit">Guardar y generar código</button>
+        </div>
+      </form>
+      <div class="setting-row">
+        <div>
+          <p><strong>Código de tienda</strong></p>
+          <p class="field-help"><strong id="syncShopCode">—</strong> · Escríbelo igual en el otro teléfono para unirlo a esta tienda.</p>
+        </div>
+        <button class="btn btn--secondary btn--sm" id="copyShopCode" type="button">Copiar</button>
+      </div>
+      <div class="field">
+        <label for="syncJoinCode">Usar otro código de tienda</label>
+        <input type="text" id="syncJoinCode" placeholder="Ej. K7Q2-M9XD" autocomplete="off">
+      </div>
+      <div class="btn-row">
+        <button class="btn btn--secondary btn--sm" id="syncJoinBtn" type="button">Unirse a esa tienda</button>
+        <button class="btn btn--primary btn--sm" id="syncNowBtn" type="button">Sincronizar ahora</button>
+      </div>
+      <p class="field-help">El código de tienda es la única llave: quien lo tenga puede ver y cambiar los datos de la tienda. No lo compartas fuera de tu negocio.</p>
+    </section>
+
     <section class="panel" aria-labelledby="installTitle">
       <h2 id="installTitle">Instalar en el teléfono</h2>
       <p class="panel__intro">Abre la app sin navegador y úsala sin conexión. Requiere servirla por HTTPS o localhost.</p>
@@ -777,7 +813,8 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       <h2 id="aboutTitle">Acerca de</h2>
       <p class="about">
         VentaFácil VZ funciona sin cuenta, sin servidor y sin base de datos. Los productos, las ventas, los clientes, la tasa y los datos de pago
-        se guardan solo en este navegador (localStorage). La tasa de referencia se consulta desde
+        se guardan solo en este navegador (localStorage), y puedes sincronizarlos entre teléfonos con tu propio proyecto de Supabase (opcional).
+        La tasa de referencia se consulta desde
         DolarAPI Venezuela (BCV) y también puede ingresarse a mano. Verifica siempre la tasa oficial antes de cerrar una venta.
       </p>
       <p class="settings-meta" style="margin-top: 8px;">Versión 1.0 · Hecho para comercios venezolanos 🇻🇪</p>
@@ -1085,7 +1122,9 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     settings: 'vfz.settings.v1',
     cart: 'vfz.cart.v1',
     sales: 'vfz.sales.v1',
-    customers: 'vfz.customers.v1'
+    customers: 'vfz.customers.v1',
+    syncConfig: 'vfz.sync.config.v1',
+    syncMeta: 'vfz.sync.meta.v1'
   };
 
   function readStore(key, fallback) {
@@ -1340,11 +1379,11 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     }
   }
 
-  const saveProducts = () => writeStore(K.products, state.products);
-  const saveSettings = () => writeStore(K.settings, state.settings);
-  const saveCart = () => writeStore(K.cart, state.cart);
-  const saveSales = () => writeStore(K.sales, state.sales);
-  const saveCustomers = () => writeStore(K.customers, state.customers);
+  const saveProducts = () => { touchSync('products'); return writeStore(K.products, state.products); };
+  const saveSettings = () => { touchSync('settings'); return writeStore(K.settings, state.settings); };
+  const saveCart = () => { touchSync('cart'); return writeStore(K.cart, state.cart); };
+  const saveSales = () => { touchSync('sales'); return writeStore(K.sales, state.sales); };
+  const saveCustomers = () => { touchSync('customers'); return writeStore(K.customers, state.customers); };
 
   /* ---------- Toasts ---------- */
   let toastTimer;
@@ -2230,6 +2269,288 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       sales: Array.isArray(data.sales) ? data.sales.length : state.sales.length,
       customers: Array.isArray(data.customers) ? data.customers.length : state.customers.length
     };
+  }
+
+  /* ---------- Sincronización (Supabase, opcional) ----------
+     Sin conexión o sin configurar, la app funciona exactamente igual que
+     antes: los datos viven en localStorage. Cuando está configurada, cada
+     sección (productos, ventas, clientes, ajustes, carrito) se sube y baja
+     por separado y gana el cambio más reciente. El código de tienda es un
+     SECRETO COMPARTIDO, no una contraseña: quien lo conozca puede leer y
+     escribir los datos de esa tienda. Solo se guarda la clave anónima
+     (pública) del proyecto, nunca la service_role. */
+  const SYNC_SECTIONS = ['products', 'settings', 'sales', 'customers', 'cart'];
+  // Orden para aplicar secciones remotas: el carrito va al final, porque se
+  // limpia contra el catálogo ya restaurado.
+  const SYNC_APPLY_ORDER = ['products', 'settings', 'sales', 'customers', 'cart'];
+  let syncing = false;
+
+  function loadSyncConfig() {
+    const raw = readStore(K.syncConfig, {}) || {};
+    return {
+      url: typeof raw.url === 'string' ? raw.url.trim() : '',
+      anonKey: typeof raw.anonKey === 'string' ? raw.anonKey.trim() : '',
+      shopCode: typeof raw.shopCode === 'string' ? raw.shopCode.trim().toUpperCase() : ''
+    };
+  }
+
+  function saveSyncConfig(config) {
+    return writeStore(K.syncConfig, {
+      url: (config.url || '').trim(),
+      anonKey: (config.anonKey || '').trim(),
+      shopCode: (config.shopCode || '').trim().toUpperCase()
+    });
+  }
+
+  function loadSyncMeta() {
+    const raw = readStore(K.syncMeta, {}) || {};
+    const updatedAt = (raw.updatedAt && typeof raw.updatedAt === 'object' && !Array.isArray(raw.updatedAt)) ? raw.updatedAt : {};
+    return {
+      updatedAt,
+      lastSyncAt: typeof raw.lastSyncAt === 'string' ? raw.lastSyncAt : null,
+      lastError: typeof raw.lastError === 'string' ? raw.lastError : null
+    };
+  }
+
+  // La marca de sincronización se guarda sin avisar: nunca debe interrumpir
+  // un guardado normal si el navegador no deja escribir.
+  function saveSyncMeta(meta) {
+    try {
+      localStorage.setItem(K.syncMeta, JSON.stringify(meta));
+      return true;
+    } catch (error) {
+      console.warn('No se pudo guardar', K.syncMeta, error);
+      return false;
+    }
+  }
+
+  // Marca una sección como cambiada para la próxima sincronización.
+  function touchSync(section) {
+    try {
+      const meta = loadSyncMeta();
+      meta.updatedAt[section] = new Date().toISOString();
+      saveSyncMeta(meta);
+    } catch (error) {
+      console.warn('No se pudo marcar sincronización', section, error);
+    }
+  }
+
+  function newShopCode() {
+    const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    let code = '';
+    if (globalThis.crypto && typeof crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(8);
+      crypto.getRandomValues(bytes);
+      for (const byte of bytes) code += alphabet[byte % alphabet.length];
+    } else {
+      for (let i = 0; i < 8; i++) code += alphabet[Math.floor(Math.random() * alphabet.length)];
+    }
+    return code.slice(0, 4) + '-' + code.slice(4);
+  }
+
+  function syncConfigured() {
+    const config = loadSyncConfig();
+    return Boolean(config.url && config.anonKey && config.shopCode);
+  }
+
+  function sbUrl() {
+    return loadSyncConfig().url.replace(/\/+$/, '') + '/rest/v1/shop_data';
+  }
+
+  function sbHeaders() {
+    const config = loadSyncConfig();
+    return {
+      apikey: config.anonKey,
+      Authorization: 'Bearer ' + config.anonKey,
+      'Content-Type': 'application/json',
+      Accept: 'application/json'
+    };
+  }
+
+  function sectionValue(section) {
+    return state[section];
+  }
+
+  // Compara dos marcas de tiempo ISO. Las del servidor pueden venir con
+  // zona horaria (+00:00) y las locales con Z, así que no se comparan como
+  // texto: se comparan como fechas.
+  function timeOf(value) {
+    const date = parseDate(value);
+    if (!date) return 0;
+    // Compare in microseconds: Supabase timestamptz values carry up to 6
+    // fraction digits, while Date only keeps milliseconds. A remote stamp
+    // like ...00.123456+00:00 is later than a local ...00.123Z stamp.
+    const match = String(value).match(/\.(\d+)/);
+    if (!match) return date.getTime() * 1000;
+    const micros = Number((match[1] + '000000').slice(0, 6));
+    return date.getTime() * 1000 + (micros % 1000);
+  }
+
+  async function pushSection(section) {
+    const config = loadSyncConfig();
+    const meta = loadSyncMeta();
+    const stamp = meta.updatedAt[section] || new Date().toISOString();
+    const response = await fetch(sbUrl() + '?on_conflict=shop_code,section', {
+      method: 'POST',
+      headers: { ...sbHeaders(), Prefer: 'resolution=merge-duplicates' },
+      body: JSON.stringify([{
+        shop_code: config.shopCode,
+        section,
+        data: sectionValue(section),
+        updated_at: stamp
+      }]),
+      signal: makeTimeout(12000)
+    });
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw new Error('No autorizado (401/403): revisa la clave anónima.');
+      }
+      throw new Error('HTTP ' + response.status);
+    }
+    const stamped = loadSyncMeta();
+    stamped.updatedAt[section] = stamp;
+    saveSyncMeta(stamped);
+  }
+
+  async function pullSections() {
+    const config = loadSyncConfig();
+    const response = await fetch(
+      sbUrl() + '?shop_code=eq.' + encodeURIComponent(config.shopCode) + '&select=section,data,updated_at',
+      { headers: sbHeaders(), signal: makeTimeout(12000) }
+    );
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw new Error('No autorizado (401/403): revisa la clave anónima.');
+      }
+      throw new Error('HTTP ' + response.status);
+    }
+    const rows = await response.json();
+    return Array.isArray(rows) ? rows : [];
+  }
+
+  // Normaliza una sección remota con las mismas reglas que al cargar o al
+  // importar un respaldo. Devuelve { ok: true, value } o { ok: false }.
+  function normalizeSection(section, raw) {
+    if (section === 'products') {
+      if (!Array.isArray(raw)) return { ok: false };
+      return { ok: true, value: raw.map(normalizeProduct).filter(Boolean) };
+    }
+    if (section === 'sales') {
+      if (!Array.isArray(raw)) return { ok: false };
+      return { ok: true, value: raw.map(normalizeSale).filter(Boolean).slice(0, MAX_SALES) };
+    }
+    if (section === 'customers') {
+      if (!Array.isArray(raw)) return { ok: false };
+      return { ok: true, value: raw.map(normalizeCustomer).filter(Boolean).slice(0, MAX_CUSTOMERS) };
+    }
+    if (section === 'settings') {
+      if (raw === undefined) return { ok: false };
+      return { ok: true, value: normalizeSettings(raw) };
+    }
+    if (section === 'cart') {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false };
+      return { ok: true, value: raw };
+    }
+    return { ok: false };
+  }
+
+  // Aplica una sección remota sin tocar la marca local: escribe directo y
+  // deja la marca en el updated_at remoto, para no re-subir lo que acabamos
+  // de bajar. El carrito se limpia contra el catálogo ya aplicado.
+  function applyRemoteSection(section, data, updatedAt) {
+    const normalized = normalizeSection(section, data);
+    if (!normalized.ok) return false;
+    if (section === 'cart') {
+      state.cart = sanitizeCart(normalized.value, state.products);
+    } else {
+      state[section] = normalized.value;
+    }
+    writeStore(K[section], state[section]);
+    const meta = loadSyncMeta();
+    meta.updatedAt[section] = updatedAt;
+    saveSyncMeta(meta);
+    return true;
+  }
+
+  function renderSyncStatus(message) {
+    const statusEl = $('#syncStatus');
+    if (!statusEl) return;
+    if (message !== undefined) {
+      statusEl.textContent = message;
+    } else {
+      const meta = loadSyncMeta();
+      if (meta.lastError) {
+        statusEl.textContent = 'Error: ' + meta.lastError;
+      } else if (meta.lastSyncAt) {
+        statusEl.textContent = 'Sincronizado ' + fmtStamp.format(new Date(meta.lastSyncAt)) + '.';
+      } else {
+        statusEl.textContent = syncConfigured() ? 'Listo para sincronizar.' : 'Sin configurar.';
+      }
+    }
+    const codeEl = $('#syncShopCode');
+    if (codeEl) codeEl.textContent = loadSyncConfig().shopCode || '—';
+  }
+
+  // Llena los campos del formulario solo al arrancar, para no pisar lo que
+  // el usuario esté escribiendo en cada actualización de estado.
+  function fillSyncForm() {
+    const urlInput = $('#syncUrl');
+    const keyInput = $('#syncAnonKey');
+    const config = loadSyncConfig();
+    if (urlInput) urlInput.value = config.url || '';
+    if (keyInput) keyInput.value = config.anonKey || '';
+    renderSyncStatus();
+  }
+
+  async function syncNow(options) {
+    const opts = options || {};
+    if (syncing) return;
+    if (!syncConfigured()) {
+      renderSyncStatus('Sin configurar.');
+      return;
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      renderSyncStatus('Sin conexión.');
+      return;
+    }
+    syncing = true;
+    renderSyncStatus('Sincronizando…');
+    let changed = false;
+    try {
+      const rows = await pullSections();
+      const remoteBySection = {};
+      for (const row of rows) {
+        if (row && typeof row.section === 'string') remoteBySection[row.section] = row;
+      }
+      const meta = loadSyncMeta();
+      const toPush = [];
+      for (const section of SYNC_APPLY_ORDER) {
+        const remote = remoteBySection[section];
+        const localStamp = meta.updatedAt[section];
+        if (remote && (!localStamp || timeOf(remote.updated_at) > timeOf(localStamp))) {
+          if (applyRemoteSection(section, remote.data, remote.updated_at)) changed = true;
+        } else if (localStamp || !remote) {
+          toPush.push(section);
+        }
+      }
+      for (const section of toPush) await pushSection(section);
+      const doneMeta = loadSyncMeta();
+      doneMeta.lastSyncAt = new Date().toISOString();
+      doneMeta.lastError = null;
+      saveSyncMeta(doneMeta);
+      if (changed) renderAll();
+      if (!opts.silent) toast('Sincronizado.');
+    } catch (error) {
+      const message = error && error.message ? error.message : 'Error desconocido';
+      const failedMeta = loadSyncMeta();
+      failedMeta.lastError = message;
+      saveSyncMeta(failedMeta);
+      if (!opts.silent) toast('No se pudo sincronizar. ' + message);
+      console.error('Sincronización', error);
+    } finally {
+      syncing = false;
+      renderSyncStatus();
+    }
   }
 
   /* ---------- Message ---------- */
@@ -3244,6 +3565,58 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       });
     });
 
+    // Sincronización
+    $('#syncForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const url = $('#syncUrl').value.trim();
+      const anonKey = $('#syncAnonKey').value.trim();
+      if (!url || !anonKey) {
+        toast('Pega la URL del proyecto y la clave anónima.');
+        return;
+      }
+      if (!/^https:\/\//i.test(url)) {
+        toast('La URL del proyecto debe empezar con https://');
+        return;
+      }
+      const config = loadSyncConfig();
+      if (!config.shopCode) config.shopCode = newShopCode();
+      config.url = url;
+      config.anonKey = anonKey;
+      saveSyncConfig(config);
+      renderSyncStatus();
+      toast('Sincronización guardada.');
+      syncNow().catch(() => {});
+    });
+    $('#copyShopCode').addEventListener('click', async () => {
+      const code = loadSyncConfig().shopCode;
+      if (!code) return;
+      toast((await copyTextQuiet(code)) ? 'Código copiado.' : 'No se pudo copiar el código.');
+    });
+    $('#syncJoinBtn').addEventListener('click', () => {
+      const code = $('#syncJoinCode').value.trim().toUpperCase();
+      if (!code) {
+        toast('Escribe el código de tienda del otro teléfono.');
+        return;
+      }
+      askConfirm({
+        title: '¿Cambiar de tienda?',
+        message: 'Se descargarán los datos de esa tienda. Donde esa tienda no tenga datos, se subirán los de este teléfono.',
+        accept: 'Cambiar',
+        onAccept: () => {
+          const config = loadSyncConfig();
+          config.shopCode = code;
+          saveSyncConfig(config);
+          const meta = loadSyncMeta();
+          meta.updatedAt = {};
+          saveSyncMeta(meta);
+          $('#syncJoinCode').value = '';
+          renderSyncStatus();
+          syncNow().catch(() => {});
+        }
+      });
+    });
+    $('#syncNowBtn').addEventListener('click', () => syncNow().catch(() => {}));
+
     // Reset demo
     $('#resetDemo').addEventListener('click', () => {
       askConfirm({
@@ -3312,9 +3685,12 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     renderAll();
     showView('quote');
     refreshRate({ silent: true });
+    fillSyncForm();
+    if (syncConfigured() && navigator.onLine) syncNow({ silent: true }).catch(() => {});
 
     window.addEventListener('online', () => {
       if (getRateStatus().tone !== 'ok') refreshRate({ silent: true });
+      if (syncConfigured()) syncNow({ silent: true }).catch(() => {});
     });
 
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

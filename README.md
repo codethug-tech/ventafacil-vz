@@ -173,9 +173,35 @@ En **Ajustes → Datos y respaldo** está el respaldo completo:
 - El respaldo es solo un archivo en tu poder: no hay nube ni cuentas. Para
   pasar la tienda a otro teléfono, exporta en uno e importa en el otro.
 
+## Sincronización multi-dispositivo (Supabase)
+
+En **Ajustes → Sincronización** puedes usar la misma tienda en otro teléfono.
+Es opcional: sin configurar, la app funciona exactamente igual que antes, con
+los datos solo en este teléfono. Cuando está configurada, cada sección
+(productos, ventas, clientes, ajustes, carrito) se sube y baja por separado y
+gana el cambio más reciente; también sincroniza sola al abrir la app cuando hay
+conexión. Sin conexión, todo sigue funcionando con los datos locales.
+
+Para activarla:
+
+1. Crea un proyecto gratis en [supabase.com](https://supabase.com) (plan Free).
+2. En el proyecto, abre el **SQL Editor** y ejecuta el archivo
+   `supabase/schema.sql` de este repo (crea la tabla `shop_data`).
+3. En la app, ve a **Ajustes → Sincronización** y pega la **Project URL** y la
+   **anon key** del proyecto (Settings → API). Guarda: la app genera el
+   **código de tienda**.
+4. En el segundo teléfono, abre la misma sección, pega la misma URL y clave, y
+   escribe el mismo código de tienda con **Unirse a esa tienda**.
+
+> El código de tienda es un secreto compartido, no una contraseña: quien lo
+> conozca puede leer y cambiar los datos de la tienda. No lo compartas fuera
+> de tu negocio. La clave guardada es la anónima (pública); nunca guardes la
+> `service_role` en la app.
+
 ## Límites de esta versión
 
-- No hay sincronización entre dispositivos ni respaldo en la nube.
+- La sincronización entre dispositivos existe, pero requiere tu propio proyecto
+  de Supabase (gratis) y no está verificada contra un proyecto real todavía.
 - No envía mensajes por sí sola: abre WhatsApp para que confirmes el chat y el
   envío.
 - No hay cuentas de usuario.
