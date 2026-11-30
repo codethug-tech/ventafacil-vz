@@ -107,6 +107,7 @@ encabezado, la tasa BCV aplicada con su fecha y fuente, la tabla de productos
 datos de pago.
 
 - Nombre del archivo: `Recibo-VentaFacil-DDMMYY.pdf`.
+- La casilla **Descontar del stock** (activada por defecto) resta del catálogo las cantidades de la cotización al generar el recibo. Los productos sin límite de stock no se tocan. Si una cantidad supera el stock restante, el producto queda en 0 y se marca como agotado. Si el carrito se conserva, sus cantidades se ajustan al nuevo stock. Una cotización enviada por WhatsApp no descuenta nada: cotizar no es vender.
 - El método de pago elegido se recuerda para la próxima vez.
 - La opción **Limpiar carrito después de generar** vacía la cotización al terminar.
 - Al terminar se abre el diálogo **Recibo generado** con estas acciones:
@@ -153,7 +154,6 @@ Café Fama de América 500 g,3.80,9,Alimentos
 ## Límites de esta versión
 
 - No hay sincronización entre dispositivos ni respaldo en la nube.
-- No descuenta stock automáticamente al enviar una cotización.
 - No envía mensajes por sí sola: abre WhatsApp para que confirmes el chat y el
   envío.
 - No hay cuentas de usuario ni historial de ventas.
