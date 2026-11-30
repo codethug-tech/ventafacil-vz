@@ -123,6 +123,10 @@ datos de pago.
 - El PDF se arma con jsPDF (CDN). Sin conexión, la app avisa
   “jsPDF no disponible sin conexión” y no genera el archivo.
 
+## Clientes guardados
+
+Los clientes frecuentes se guardan con su nombre y su número de WhatsApp (opcional), en la pestaña **Ajustes → Clientes guardados** o desde la cotización con **Guardar este cliente**. En la cotización, **Elegir de guardados** llena el nombre del cliente; si tiene número, el botón **Enviar por WhatsApp** abre directo su chat (también al compartir un recibo), en vez del selector de contactos. Los clientes se guardan solo en este teléfono (localStorage).
+
 ## Historial de ventas
 
 Cada recibo generado queda guardado como una venta en la pestaña **Ventas**: fecha y hora, cliente, método de pago, productos y totales en USD y Bs, con la tasa aplicada. Arriba se ven los totales de hoy y de los últimos 7 días. Toca una venta para ver sus productos; cada venta se puede eliminar. Las ventas se guardan solo en este teléfono (localStorage) y se conservan las últimas 500. Generar un recibo es lo que registra la venta; enviar una cotización por WhatsApp no.
@@ -148,8 +152,8 @@ Café Fama de América 500 g,3.80,9,Alimentos
 
 ## Datos y respaldo
 
-- Todo se guarda en `localStorage`: productos, ventas, última tasa, cliente y
-  datos de pago. No viaja a ningún servidor.
+- Todo se guarda en `localStorage`: productos, ventas, clientes, última tasa,
+  cliente y datos de pago. No viaja a ningún servidor.
 - **Restablecer demo** reemplaza el catálogo con 8 productos de ejemplo y vacía
   la cotización; no borra la tasa ni los datos de pago.
 - Exporta el catálogo a CSV antes de cambiar de teléfono o borrar datos del
