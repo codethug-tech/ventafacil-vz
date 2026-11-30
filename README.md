@@ -123,6 +123,10 @@ datos de pago.
 - El PDF se arma con jsPDF (CDN). Sin conexión, la app avisa
   “jsPDF no disponible sin conexión” y no genera el archivo.
 
+## Historial de ventas
+
+Cada recibo generado queda guardado como una venta en la pestaña **Ventas**: fecha y hora, cliente, método de pago, productos y totales en USD y Bs, con la tasa aplicada. Arriba se ven los totales de hoy y de los últimos 7 días. Toca una venta para ver sus productos; cada venta se puede eliminar. Las ventas se guardan solo en este teléfono (localStorage) y se conservan las últimas 500. Generar un recibo es lo que registra la venta; enviar una cotización por WhatsApp no.
+
 ## Catálogo CSV
 
 Columnas: `nombre,precio_usd,stock,categoria`.
@@ -144,8 +148,8 @@ Café Fama de América 500 g,3.80,9,Alimentos
 
 ## Datos y respaldo
 
-- Todo se guarda en `localStorage`: productos, última tasa, cliente y datos de
-  pago. No viaja a ningún servidor.
+- Todo se guarda en `localStorage`: productos, ventas, última tasa, cliente y
+  datos de pago. No viaja a ningún servidor.
 - **Restablecer demo** reemplaza el catálogo con 8 productos de ejemplo y vacía
   la cotización; no borra la tasa ni los datos de pago.
 - Exporta el catálogo a CSV antes de cambiar de teléfono o borrar datos del
@@ -156,4 +160,4 @@ Café Fama de América 500 g,3.80,9,Alimentos
 - No hay sincronización entre dispositivos ni respaldo en la nube.
 - No envía mensajes por sí sola: abre WhatsApp para que confirmes el chat y el
   envío.
-- No hay cuentas de usuario ni historial de ventas.
+- No hay cuentas de usuario.
