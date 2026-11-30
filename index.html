@@ -332,6 +332,19 @@ input[aria-invalid="true"] { border-color: var(--danger); background: var(--dang
 .prod__actions { display: flex; gap: 4px; flex: none; }
 .catalog-toolbar { display: flex; flex-wrap: wrap; gap: 7px; }
 .catalog-toolbar .btn { flex: 1 1 auto; }
+.sales-total { display: flex; align-items: baseline; gap: 8px; margin: 3px 0; }
+.sales-total strong { font-size: 19px; letter-spacing: -.02em; }
+.sales { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.sales-day__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 2px; }
+.sales-day__head strong { font-size: 14px; }
+.sale { border-top: 1px solid var(--line); }
+.sale__head { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; background: none; border: 0; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.sale__main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.sale__main strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sale__total { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-weight: 750; font-size: 14px; white-space: nowrap; }
+.sale__items { padding: 0 0 10px; }
+.sale__items ul { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted); }
+.sale__items li { display: flex; justify-content: space-between; gap: 10px; }
 
 /* ---------- Settings ---------- */
 .rate-line { display: flex; align-items: baseline; gap: 6px; margin: 4px 0 3px; }
@@ -623,6 +636,34 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     </section>
   </section>
 
+  <!-- ============ VENTAS ============ -->
+  <section class="view" id="view-sales" data-view="sales" aria-labelledby="salesTitle" hidden>
+    <div class="viewhead">
+      <h1 id="salesTitle">Ventas</h1>
+      <p>Historial de ventas registradas al generar cada recibo. Todo se guarda en este teléfono.</p>
+    </div>
+
+    <section class="panel" aria-labelledby="salesSummaryTitle">
+      <div class="panel__head">
+        <h2 id="salesSummaryTitle">Resumen</h2>
+        <span class="hint" id="salesCount"></span>
+      </div>
+      <p class="sales-total"><strong id="salesTodayTotal">$0,00</strong><span class="hint" id="salesTodayMeta">hoy · 0 ventas</span></p>
+      <p class="sales-total"><strong id="salesWeekTotal">$0,00</strong><span class="hint">últimos 7 días</span></p>
+    </section>
+
+    <section class="panel" aria-labelledby="salesListTitle">
+      <div class="panel__head">
+        <h2 id="salesListTitle">Historial</h2>
+      </div>
+      <ul class="sales" id="salesList" aria-label="Historial de ventas"></ul>
+      <p class="empty" id="salesEmpty" hidden>
+        <strong>Sin ventas todavía</strong>
+        Las ventas aparecen aquí cuando generes un recibo.
+      </p>
+    </section>
+  </section>
+
   <!-- ============ AJUSTES ============ -->
   <section class="view" id="view-settings" data-view="settings" aria-labelledby="settingsTitle" hidden>
     <div class="viewhead">
@@ -695,7 +736,7 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     <section class="panel" aria-labelledby="aboutTitle">
       <h2 id="aboutTitle">Acerca de</h2>
       <p class="about">
-        VentaFácil VZ funciona sin cuenta, sin servidor y sin base de datos. Los productos, la tasa y los datos de pago
+        VentaFácil VZ funciona sin cuenta, sin servidor y sin base de datos. Los productos, las ventas, la tasa y los datos de pago
         se guardan solo en este navegador (localStorage). La tasa de referencia se consulta desde
         DolarAPI Venezuela (BCV) y también puede ingresarse a mano. Verifica siempre la tasa oficial antes de cerrar una venta.
       </p>
@@ -716,6 +757,12 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       <path d="M21 8.5 12 3 3 8.5v7L12 21l9-5.5z"/><path d="m3.3 8.6 8.7 5.2 8.7-5.2M12 13.8V21"/>
     </svg>
     Catálogo
+  </button>
+  <button type="button" data-target="sales" aria-controls="view-sales">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 20V11M10 20V4M16 20v-6M21 20H3"/>
+    </svg>
+    Ventas
   </button>
   <button type="button" data-target="settings" aria-controls="view-settings">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -944,7 +991,8 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
   const K = {
     products: 'vfz.products.v1',
     settings: 'vfz.settings.v1',
-    cart: 'vfz.cart.v1'
+    cart: 'vfz.cart.v1',
+    sales: 'vfz.sales.v1'
   };
 
   function readStore(key, fallback) {
@@ -1009,6 +1057,45 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     const seeded = seedProducts();
     writeStore(K.products, seeded);
     return seeded;
+  }
+
+  /* ---------- Sales history ---------- */
+  const MAX_SALES = 500;
+
+  function normalizeSale(sale) {
+    if (!sale || typeof sale !== 'object') return null;
+    const items = Array.isArray(sale.items) ? sale.items.map((item) => {
+      if (!item || typeof item !== 'object') return null;
+      const name = String(item.name || '').trim();
+      const qty = Math.floor(Number(item.qty));
+      const price = Number(item.price_usd);
+      if (!name || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(price) || price < 0) return null;
+      return { name, qty, price_usd: round2(price) };
+    }).filter(Boolean) : [];
+    if (!items.length) return null;
+    const totalUsd = Number(sale.totalUsd);
+    const totalBs = Number(sale.totalBs);
+    if (!Number.isFinite(totalUsd) || totalUsd < 0 || !Number.isFinite(totalBs) || totalBs < 0) return null;
+    const date = typeof sale.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(sale.date) ? sale.date : null;
+    if (!date) return null;
+    return {
+      id: String(sale.id || uid()),
+      date,
+      createdAt: typeof sale.createdAt === 'string' ? sale.createdAt : new Date().toISOString(),
+      client: typeof sale.client === 'string' ? sale.client : '',
+      method: typeof sale.method === 'string' ? sale.method : '',
+      reference: typeof sale.reference === 'string' ? sale.reference : '',
+      items,
+      totalUsd: round2(totalUsd),
+      totalBs: round2(totalBs),
+      rate: Number.isFinite(Number(sale.rate)) && Number(sale.rate) > 0 ? round4(Number(sale.rate)) : null
+    };
+  }
+
+  function loadSales() {
+    const raw = readStore(K.sales, null);
+    if (!Array.isArray(raw)) return [];
+    return raw.map(normalizeSale).filter(Boolean).slice(0, MAX_SALES);
   }
 
   /* ---------- Payment definitions ---------- */
@@ -1096,6 +1183,7 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     products: loadProducts(),
     settings: loadSettings(),
     cart: readStore(K.cart, {}) || {},
+    sales: loadSales(),
     quoteCategory: 'Todos',
     catalogCategory: 'Todos',
     editingId: null,
@@ -1116,6 +1204,7 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
   const saveProducts = () => writeStore(K.products, state.products);
   const saveSettings = () => writeStore(K.settings, state.settings);
   const saveCart = () => writeStore(K.cart, state.cart);
+  const saveSales = () => writeStore(K.sales, state.sales);
 
   /* ---------- Toasts ---------- */
   let toastTimer;
@@ -1541,6 +1630,74 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     ).join('');
   }
 
+  /* ---------- Sales history ---------- */
+  function salesDayLabel(dateISO) {
+    if (dateISO === isoToday()) return 'Hoy';
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yISO = yesterday.getFullYear() + '-' + String(yesterday.getMonth() + 1).padStart(2, '0') + '-' + String(yesterday.getDate()).padStart(2, '0');
+    if (dateISO === yISO) return 'Ayer';
+    const parsed = parseDate(dateISO + 'T00:00:00');
+    return parsed ? fmtDate.format(parsed) : dateISO;
+  }
+
+  function saleRow(sale) {
+    const time = (() => {
+      const d = parseDate(sale.createdAt);
+      return d ? d.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' }) : '';
+    })();
+    const itemsHtml = sale.items.map((item) =>
+      '<li><span>' + esc(item.qty + ' × ' + item.name) + '</span><span>' + moneyUSD(item.price_usd * item.qty) + '</span></li>'
+    ).join('');
+    return '<div class="sale" data-sale="' + esc(sale.id) + '">' +
+      '<button type="button" class="sale__head" data-action="toggle" aria-expanded="false">' +
+        '<span class="sale__main"><strong>' + esc(sale.client || 'Cliente ocasional') + '</strong>' +
+        '<span class="hint">' + esc(time) + (sale.method ? ' · ' + esc(sale.method) : '') + '</span></span>' +
+        '<span class="sale__total">' + moneyUSD(sale.totalUsd) + '<span class="hint">' + moneyBs(sale.totalBs) + '</span></span>' +
+      '</button>' +
+      '<div class="sale__items" hidden><ul>' + itemsHtml + '</ul>' +
+      (sale.reference ? '<p class="hint">Ref: ' + esc(sale.reference) + '</p>' : '') +
+      '<button type="button" class="link-btn" data-action="delete">Eliminar venta</button></div>' +
+    '</div>';
+  }
+
+  function renderSales() {
+    const host = $('#salesList');
+    if (!host) return;
+    const sales = state.sales;
+    const today = isoToday();
+    const weekStartDate = new Date();
+    weekStartDate.setDate(weekStartDate.getDate() - 6);
+    const weekStart = weekStartDate.getFullYear() + '-' + String(weekStartDate.getMonth() + 1).padStart(2, '0') + '-' + String(weekStartDate.getDate()).padStart(2, '0');
+    let todayUsd = 0, todayBs = 0, todayCount = 0, weekUsd = 0, weekBs = 0;
+    for (const sale of sales) {
+      if (sale.date === today) { todayUsd += sale.totalUsd; todayBs += sale.totalBs; todayCount++; }
+      if (sale.date >= weekStart) { weekUsd += sale.totalUsd; weekBs += sale.totalBs; }
+    }
+    $('#salesCount').textContent = sales.length + (sales.length === 1 ? ' venta registrada' : ' ventas registradas');
+    $('#salesTodayTotal').textContent = moneyUSD(round2(todayUsd));
+    $('#salesTodayMeta').textContent = 'hoy · ' + todayCount + (todayCount === 1 ? ' venta' : ' ventas') + ' · ' + moneyBs(round2(todayBs));
+    $('#salesWeekTotal').textContent = moneyUSD(round2(weekUsd));
+
+    const byDay = new Map();
+    for (const sale of sales) {
+      if (!byDay.has(sale.date)) byDay.set(sale.date, []);
+      byDay.get(sale.date).push(sale);
+    }
+    const days = [...byDay.keys()].sort().reverse();
+    $('#salesEmpty').hidden = days.length > 0;
+    host.innerHTML = days.map((day) => {
+      const list = byDay.get(day);
+      const dayUsd = round2(list.reduce((sum, sale) => sum + sale.totalUsd, 0));
+      const dayBs = round2(list.reduce((sum, sale) => sum + sale.totalBs, 0));
+      return '<li class="sales-day">' +
+        '<div class="sales-day__head"><strong>' + esc(salesDayLabel(day)) + '</strong>' +
+        '<span class="hint">' + list.length + (list.length === 1 ? ' venta' : ' ventas') + ' · ' + moneyUSD(dayUsd) + ' · ' + moneyBs(dayBs) + '</span></div>' +
+        list.map((sale) => saleRow(sale)).join('') +
+      '</li>';
+    }).join('');
+  }
+
   function renderPaymentSummary() {
     const enabled = paymentEntries().filter(({ payment }) => payment.enabled);
     const complete = enabled.filter(({ bits }) => bits.length).map(({ def }) => def.label);
@@ -1559,7 +1716,7 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       $('#appDataInfo').textContent = state.products.length + ' productos · ' +
         (bytes / 1024).toFixed(1).replace('.', ',') + ' KB guardados en este navegador.';
     } catch {
-      $('#appDataInfo').textContent = state.products.length + ' productos guardados en este navegador.';
+      $('#appDataInfo').textContent = state.products.length + ' productos y ' + state.sales.length + ' ventas guardados en este navegador.';
     }
   }
 
@@ -1569,6 +1726,7 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     renderCart();
     renderTotals();
     renderCatalog();
+    renderSales();
     renderPaymentSummary();
     updateDataInfo();
   }
@@ -1892,6 +2050,29 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     requestAnimationFrame(() => $('#rClient').focus());
   }
 
+  // Guarda la venta en el historial local. Se registra cada vez que se
+  // genera un recibo, porque el recibo es la confirmación de la venta; la
+  // casilla "Descontar del stock" solo controla el inventario.
+  function recordSale({ items, sums, clientName, method, reference, dateISO, rate }) {
+    const sale = normalizeSale({
+      id: uid(),
+      date: dateISO,
+      createdAt: new Date().toISOString(),
+      client: clientName,
+      method,
+      reference,
+      items: items.map(({ product, qty }) => ({ name: product.name, qty, price_usd: product.price_usd })),
+      totalUsd: sums.usd,
+      totalBs: sums.bs,
+      rate: rate ? rate.value : null
+    });
+    if (!sale) return;
+    state.sales.unshift(sale);
+    if (state.sales.length > MAX_SALES) state.sales.length = MAX_SALES;
+    saveSales();
+    renderSales();
+  }
+
   // Resta del stock las cantidades de una cotización ya vendida. Solo toca
   // productos con stock finito (vacío = sin límite) y nunca deja el stock en
   // negativo: si la cantidad supera lo que queda, el producto queda en 0.
@@ -2156,6 +2337,9 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       }
     }
 
+    // El recibo confirma la venta: queda registrada en el historial.
+    recordSale({ items, sums, clientName, method, reference, dateISO, rate });
+
     $('#receiptDialog').close();
     toast('Recibo generado' + stockMessage, { duration: 4000 });
     openShareDialog();
@@ -2406,6 +2590,34 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       renderCart({ action, id });
       renderPicker();
       renderTotals();
+    });
+    $('#salesList').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-action]');
+      if (!button) return;
+      const saleEl = button.closest('[data-sale]');
+      if (!saleEl) return;
+      const sale = state.sales.find((entry) => entry.id === saleEl.dataset.sale);
+      if (!sale) return;
+      if (button.dataset.action === 'toggle') {
+        const items = saleEl.querySelector('.sale__items');
+        const open = items.hidden;
+        items.hidden = !open;
+        button.setAttribute('aria-expanded', String(open));
+        return;
+      }
+      if (button.dataset.action === 'delete') {
+        askConfirm({
+          title: '¿Eliminar esta venta?',
+          message: 'Se quitará del historial. El stock no cambia.',
+          accept: 'Eliminar',
+          onAccept: () => {
+            state.sales = state.sales.filter((entry) => entry.id !== sale.id);
+            saveSales();
+            renderSales();
+            toast('Venta eliminada.');
+          }
+        });
+      }
     });
     $('#clearCart').addEventListener('click', () => {
       if (!cartItems().length) return;
