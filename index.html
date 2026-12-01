@@ -345,6 +345,20 @@ input[aria-invalid="true"] { border-color: var(--danger); background: var(--dang
 .sale__items { padding: 0 0 10px; }
 .sale__items ul { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted); }
 .sale__items li { display: flex; justify-content: space-between; gap: 10px; }
+.orders { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.order { border-top: 1px solid var(--line); }
+.order:first-child { border-top: 0; }
+.order__head { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; background: none; border: 0; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.order__main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.order__main strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.order__total { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-weight: 750; font-size: 14px; white-space: nowrap; }
+.order__items { padding: 0 0 10px; }
+.order__items ul { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted); }
+.order__items li { display: flex; justify-content: space-between; gap: 10px; }
+.order__contact { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+.order__contact a { color: var(--brand); font-weight: 700; }
+.order__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.order__actions .btn { flex: 1 1 auto; }
 .customers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .customers li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
 .customers li:first-child { border-top: 0; padding-top: 2px; }
@@ -383,7 +397,7 @@ input[aria-invalid="true"] { border-color: var(--danger); background: var(--dang
 /* ---------- Tab bar ---------- */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px;
   padding: 7px max(10px, env(safe-area-inset-left)) calc(7px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-right));
   background: var(--bg);
   background: color-mix(in srgb, var(--bg) 94%, transparent);
@@ -392,6 +406,7 @@ input[aria-invalid="true"] { border-color: var(--danger); background: var(--dang
   border-top: 1px solid var(--line);
 }
 .tabbar button {
+  position: relative;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   min-height: 48px; border: 0; border-radius: 12px; background: none;
   color: var(--muted); font-size: 10.5px; font-weight: 700; cursor: pointer;
@@ -399,6 +414,13 @@ input[aria-invalid="true"] { border-color: var(--danger); background: var(--dang
 }
 .tabbar button[aria-current="page"] { color: var(--brand); background: var(--brand-soft); }
 .tabbar svg { width: 21px; height: 21px; }
+.tab-badge {
+  position: absolute; top: 2px; right: calc(50% - 22px);
+  min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+  background: var(--brand); color: #fff; font-size: 10px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
 
 /* ---------- Dialogs ---------- */
 dialog {
@@ -676,6 +698,26 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     </section>
   </section>
 
+  <!-- ============ PEDIDOS ============ -->
+  <section class="view" id="view-orders" data-view="orders" aria-labelledby="ordersTitle" hidden>
+    <div class="viewhead">
+      <h1 id="ordersTitle">Pedidos</h1>
+      <p>Pedidos de WhatsApp pendientes. Acéptalos para registrar la venta o recházalos para descartarlos.</p>
+    </div>
+
+    <section class="panel" aria-labelledby="ordersListTitle">
+      <div class="panel__head">
+        <h2 id="ordersListTitle">Pendientes</h2>
+        <span class="hint" id="ordersCount"></span>
+      </div>
+      <ul class="orders" id="ordersList" aria-label="Pedidos pendientes de WhatsApp"></ul>
+      <p class="empty" id="ordersEmpty" hidden>
+        <strong>Sin pedidos pendientes</strong>
+        Los pedidos que lleguen por WhatsApp aparecerán aquí.
+      </p>
+    </section>
+  </section>
+
   <!-- ============ AJUSTES ============ -->
   <section class="view" id="view-settings" data-view="settings" aria-labelledby="settingsTitle" hidden>
     <div class="viewhead">
@@ -840,6 +882,13 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       <path d="M4 20V11M10 20V4M16 20v-6M21 20H3"/>
     </svg>
     Ventas
+  </button>
+  <button type="button" data-target="orders" aria-controls="view-orders">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M6 8h12l-1 12.5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 20.5z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>
+    </svg>
+    Pedidos
+    <span class="tab-badge" id="ordersBadge" hidden>0</span>
   </button>
   <button type="button" data-target="settings" aria-controls="view-settings">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1123,6 +1172,7 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     cart: 'vfz.cart.v1',
     sales: 'vfz.sales.v1',
     customers: 'vfz.customers.v1',
+    orders: 'vfz.orders.v1',
     syncConfig: 'vfz.sync.config.v1',
     syncMeta: 'vfz.sync.meta.v1'
   };
@@ -1250,6 +1300,48 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     return raw.map(normalizeCustomer).filter(Boolean).slice(0, MAX_CUSTOMERS);
   }
 
+  /* ---------- WhatsApp orders ---------- */
+  const MAX_ORDERS = 200;
+
+  // Pedidos pendientes que llegan por WhatsApp (los registra el bot).
+  // Solo viven aquí mientras están pendientes: al aceptarlos se convierten
+  // en venta, al rechazarlos se eliminan.
+  function normalizeOrder(order) {
+    if (!order || typeof order !== 'object') return null;
+    const items = Array.isArray(order.items) ? order.items.map((item) => {
+      if (!item || typeof item !== 'object') return null;
+      const name = String(item.name || '').trim();
+      const qty = Math.floor(Number(item.qty));
+      const price = Number(item.priceUsd);
+      if (!name || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(price) || price < 0) return null;
+      return { name, qty, priceUsd: round2(price) };
+    }).filter(Boolean) : [];
+    if (!items.length) return null;
+    const totalUsd = Number(order.totalUsd);
+    if (!Number.isFinite(totalUsd) || totalUsd < 0) return null;
+    const totalBs = order.totalBs === null || order.totalBs === undefined ? null : Number(order.totalBs);
+    if (totalBs !== null && (!Number.isFinite(totalBs) || totalBs < 0)) return null;
+    if (order.status !== 'pending') return null;
+    return {
+      id: String(order.id || uid()),
+      createdAt: typeof order.createdAt === 'string' ? order.createdAt : new Date().toISOString(),
+      customerName: typeof order.customerName === 'string' ? order.customerName : '',
+      customerPhone: typeof order.customerPhone === 'string' ? order.customerPhone : '',
+      items,
+      totalUsd: round2(totalUsd),
+      totalBs: totalBs === null ? null : round2(totalBs),
+      rate: Number.isFinite(Number(order.rate)) && Number(order.rate) > 0 ? round4(Number(order.rate)) : null,
+      status: 'pending',
+      source: 'whatsapp'
+    };
+  }
+
+  function loadOrders() {
+    const raw = readStore(K.orders, null);
+    if (!Array.isArray(raw)) return [];
+    return raw.map(normalizeOrder).filter(Boolean).slice(0, MAX_ORDERS);
+  }
+
   // Número listo para wa.me: solo dígitos, con código de país 58.
   // Acepta 0414-1234567, 4141234567 o 584141234567.
   function waNumber(customer) {
@@ -1361,6 +1453,7 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     cart: readStore(K.cart, {}) || {},
     sales: loadSales(),
     customers: loadCustomers(),
+    orders: loadOrders(),
     editingCustomerId: null,
     quoteCategory: 'Todos',
     catalogCategory: 'Todos',
@@ -1384,6 +1477,7 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
   const saveCart = () => { touchSync('cart'); return writeStore(K.cart, state.cart); };
   const saveSales = () => { touchSync('sales'); return writeStore(K.sales, state.sales); };
   const saveCustomers = () => { touchSync('customers'); return writeStore(K.customers, state.customers); };
+  const saveOrders = () => { touchSync('orders'); return writeStore(K.orders, state.orders); };
 
   /* ---------- Toasts ---------- */
   let toastTimer;
@@ -1877,6 +1971,103 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     }).join('');
   }
 
+  /* ---------- WhatsApp orders ---------- */
+  function orderRow(order) {
+    const time = (() => {
+      const d = parseDate(order.createdAt);
+      return d ? d.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' }) + ' · ' + fmtDate.format(d) : '';
+    })();
+    const itemsHtml = order.items.map((item) =>
+      '<li><span>' + esc(item.qty + ' × ' + item.name) + '</span><span>' + moneyUSD(item.priceUsd * item.qty) + '</span></li>'
+    ).join('');
+    const phone = waNumber({ phone: order.customerPhone });
+    const contact = phone
+      ? '<p class="order__contact">WhatsApp: <a href="https://wa.me/' + esc(phone) + '" target="_blank" rel="noopener">' + esc(order.customerPhone) + '</a></p>'
+      : '';
+    const bs = order.totalBs !== null && order.totalBs !== undefined ? moneyBs(order.totalBs) : '';
+    return '<li class="order" data-order="' + esc(order.id) + '">' +
+      '<button type="button" class="order__head" data-action="toggle" aria-expanded="false">' +
+        '<span class="order__main"><strong>' + esc(order.customerName || 'Cliente de WhatsApp') + '</strong>' +
+        '<span class="hint">' + esc(time) + ' · WhatsApp</span></span>' +
+        '<span class="order__total">' + moneyUSD(order.totalUsd) + (bs ? '<span class="hint">' + bs + '</span>' : '') + '</span>' +
+      '</button>' +
+      '<div class="order__items" hidden><ul>' + itemsHtml + '</ul>' +
+      contact +
+      '<div class="order__actions">' +
+        '<button type="button" class="btn btn--primary btn--sm" data-action="accept">Aceptar</button>' +
+        '<button type="button" class="btn btn--secondary btn--sm" data-action="reject">Rechazar</button>' +
+      '</div></div>' +
+    '</li>';
+  }
+
+  function renderOrders() {
+    const host = $('#ordersList');
+    if (!host) return;
+    const orders = [...state.orders].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    const count = orders.length;
+    $('#ordersCount').textContent = count + (count === 1 ? ' pedido pendiente' : ' pedidos pendientes');
+    const badge = $('#ordersBadge');
+    if (badge) {
+      badge.hidden = count === 0;
+      badge.textContent = String(count);
+    }
+    $('#ordersEmpty').hidden = count > 0;
+    host.innerHTML = orders.map((order) => orderRow(order)).join('');
+  }
+
+  // Aceptar un pedido: registra la venta y descuenta el stock juntos,
+  // exactamente como el flujo del recibo. Si falta stock o el producto
+  // ya no existe en el catálogo, no se acepta nada.
+  function acceptOrder(order) {
+    const resolved = [];
+    for (const item of order.items) {
+      const product = state.products.find((p) => p.name.toLowerCase() === item.name.toLowerCase());
+      if (!product) {
+        toast('El producto "' + item.name + '" ya no está en el catálogo.');
+        return;
+      }
+      if (Number.isFinite(product.stock) && product.stock < item.qty) {
+        toast('Solo quedan ' + product.stock + ' de ' + product.name + '.');
+        return;
+      }
+      // El precio de la venta es el del pedido; el stock se descuenta del
+      // producto real del catálogo (deductStock muta ese objeto).
+      resolved.push({ product, qty: item.qty, priceUsd: item.priceUsd });
+    }
+    const rate = state.settings.rate;
+    const totalBs = order.totalBs !== null && order.totalBs !== undefined
+      ? order.totalBs
+      : (rate ? round2(order.totalUsd * rate.value) : 0);
+    recordSale({
+      items: resolved.map((entry) => ({ product: { ...entry.product, price_usd: entry.priceUsd }, qty: entry.qty })),
+      sums: { usd: order.totalUsd, bs: totalBs },
+      clientName: order.customerName || 'WhatsApp',
+      method: 'WhatsApp',
+      reference: '',
+      dateISO: isoToday(),
+      rate
+    });
+    deductStock(resolved);
+    state.orders = state.orders.filter((entry) => entry.id !== order.id);
+    saveOrders();
+    renderOrders();
+    toast('Pedido aceptado · venta registrada.');
+  }
+
+  function rejectOrder(order) {
+    askConfirm({
+      title: '¿Rechazar este pedido?',
+      message: 'Se eliminará sin registrar venta. El stock no cambia.',
+      accept: 'Rechazar',
+      onAccept: () => {
+        state.orders = state.orders.filter((entry) => entry.id !== order.id);
+        saveOrders();
+        renderOrders();
+        toast('Pedido rechazado.');
+      }
+    });
+  }
+
   /* ---------- Saved customers ---------- */
   function currentCustomerName() {
     return ($('#customerName').value || state.settings.customer || '').trim();
@@ -1964,7 +2155,7 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       $('#appDataInfo').textContent = state.products.length + ' productos · ' +
         (bytes / 1024).toFixed(1).replace('.', ',') + ' KB guardados en este navegador.';
     } catch {
-      $('#appDataInfo').textContent = state.products.length + ' productos, ' + state.sales.length + ' ventas y ' + state.customers.length + ' clientes guardados en este navegador.';
+      $('#appDataInfo').textContent = state.products.length + ' productos, ' + state.sales.length + ' ventas, ' + state.customers.length + ' clientes y ' + state.orders.length + ' pedidos guardados en este navegador.';
     }
   }
 
@@ -1975,6 +2166,7 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     renderTotals();
     renderCatalog();
     renderSales();
+    renderOrders();
     renderCustomers();
     renderCustomerHint();
     renderPaymentSummary();
@@ -2179,7 +2371,8 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
         settings: state.settings,
         cart: state.cart,
         sales: state.sales,
-        customers: state.customers
+        customers: state.customers,
+        orders: state.orders
       }
     };
   }
@@ -2243,7 +2436,8 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     }
     if (Array.isArray(raw.sales)) data.sales = raw.sales.map(normalizeSale).filter(Boolean).slice(0, MAX_SALES);
     if (Array.isArray(raw.customers)) data.customers = raw.customers.map(normalizeCustomer).filter(Boolean).slice(0, MAX_CUSTOMERS);
-    if (!('products' in data) && !('settings' in data) && !('cart' in data) && !('sales' in data) && !('customers' in data)) {
+    if (Array.isArray(raw.orders)) data.orders = raw.orders.map(normalizeOrder).filter(Boolean).slice(0, MAX_ORDERS);
+    if (!('products' in data) && !('settings' in data) && !('cart' in data) && !('sales' in data) && !('customers' in data) && !('orders' in data)) {
       return { ok: false, error: 'Sin datos' };
     }
     return { ok: true, data, exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : null };
@@ -2255,26 +2449,29 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     if (data.settings) state.settings = data.settings;
     if (Array.isArray(data.sales)) state.sales = data.sales;
     if (Array.isArray(data.customers)) state.customers = data.customers;
+    if (Array.isArray(data.orders)) state.orders = data.orders;
     if (data.cart !== undefined) state.cart = sanitizeCart(data.cart, state.products);
     saveProducts();
     saveSettings();
     saveCart();
     saveSales();
     saveCustomers();
+    saveOrders();
   }
 
   function backupSummary(data) {
     return {
       products: Array.isArray(data.products) ? data.products.length : state.products.length,
       sales: Array.isArray(data.sales) ? data.sales.length : state.sales.length,
-      customers: Array.isArray(data.customers) ? data.customers.length : state.customers.length
+      customers: Array.isArray(data.customers) ? data.customers.length : state.customers.length,
+      orders: Array.isArray(data.orders) ? data.orders.length : state.orders.length
     };
   }
 
   /* ---------- Sincronización (Supabase, opcional) ----------
      Sin conexión o sin configurar, la app funciona exactamente igual que
      antes: los datos viven en localStorage. Cuando está configurada, cada
-     sección (productos, ventas, clientes, ajustes, carrito) se sube y baja
+     sección (productos, ventas, clientes, pedidos, ajustes, carrito) se sube y baja
      por separado y gana el cambio más reciente.
      La clave anónima NO toca la tabla directamente: solo puede llamar a las
      funciones sync_pull y sync_push, que validan el código de tienda en el
@@ -2284,10 +2481,10 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
      siendo un SECRETO COMPARTIDO, no una contraseña: quien lo conozca puede
      leer y escribir los datos de esa tienda. Solo se guarda la clave anónima
      (pública) del proyecto, nunca la service_role. */
-  const SYNC_SECTIONS = ['products', 'settings', 'sales', 'customers', 'cart'];
+  const SYNC_SECTIONS = ['products', 'settings', 'sales', 'customers', 'orders', 'cart'];
   // Orden para aplicar secciones remotas: el carrito va al final, porque se
   // limpia contra el catálogo ya restaurado.
-  const SYNC_APPLY_ORDER = ['products', 'settings', 'sales', 'customers', 'cart'];
+  const SYNC_APPLY_ORDER = ['products', 'settings', 'sales', 'customers', 'orders', 'cart'];
   let syncing = false;
 
   // URL y clave del proyecto de esta tienda, predefinidas para que un
@@ -2460,6 +2657,10 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       if (!Array.isArray(raw)) return { ok: false };
       return { ok: true, value: raw.map(normalizeCustomer).filter(Boolean).slice(0, MAX_CUSTOMERS) };
     }
+    if (section === 'orders') {
+      if (!Array.isArray(raw)) return { ok: false };
+      return { ok: true, value: raw.map(normalizeOrder).filter(Boolean).slice(0, MAX_ORDERS) };
+    }
     if (section === 'settings') {
       if (raw === undefined) return { ok: false };
       return { ok: true, value: normalizeSettings(raw) };
@@ -2547,6 +2748,13 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
         if (remote && (!localStamp || timeOf(remote.updated_at) > timeOf(localStamp))) {
           if (applyRemoteSection(section, remote.data, remote.updated_at)) changed = true;
         } else if (localStamp || !remote) {
+          // No empujar una lista de pedidos vacía y sin cambios cuando aún
+          // no existe la fila remota: la migración 003 puede no haber
+          // corrido y sync_push rechazaría la sección 'orders'. El primer
+          // pedido crea la fila (vía sync_add_order).
+          if (section === 'orders' && !localStamp && state.orders.length === 0) {
+            continue;
+          }
           toPush.push(section);
         }
       }
@@ -3350,6 +3558,28 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
         });
       }
     });
+    $('#ordersList').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-action]');
+      if (!button) return;
+      const orderEl = button.closest('[data-order]');
+      if (!orderEl) return;
+      const order = state.orders.find((entry) => entry.id === orderEl.dataset.order);
+      if (!order) return;
+      if (button.dataset.action === 'toggle') {
+        const items = orderEl.querySelector('.order__items');
+        const open = items.hidden;
+        items.hidden = !open;
+        button.setAttribute('aria-expanded', String(open));
+        return;
+      }
+      if (button.dataset.action === 'accept') {
+        acceptOrder(order);
+        return;
+      }
+      if (button.dataset.action === 'reject') {
+        rejectOrder(order);
+      }
+    });
     $('#clearCart').addEventListener('click', () => {
       if (!cartItems().length) return;
       askConfirm({
@@ -3572,7 +3802,7 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
       const dateLabel = backupDate ? fmtDate.format(backupDate) : 'sin fecha';
       askConfirm({
         title: '¿Importar respaldo?',
-        message: 'Se reemplazarán tus datos actuales con el respaldo del ' + dateLabel + ': ' + counts.products + ' productos, ' + counts.sales + ' ventas y ' + counts.customers + ' clientes. Esta acción no se puede deshacer.',
+        message: 'Se reemplazarán tus datos actuales con el respaldo del ' + dateLabel + ': ' + counts.products + ' productos, ' + counts.sales + ' ventas, ' + counts.customers + ' clientes y ' + counts.orders + ' pedidos. Esta acción no se puede deshacer.',
         accept: 'Importar',
         onAccept: () => {
           applyBackup(parsed.data);
