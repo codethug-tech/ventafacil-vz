@@ -768,7 +768,7 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
 
     <section class="panel" aria-labelledby="syncTitle">
       <h2 id="syncTitle">Sincronización</h2>
-      <p class="panel__intro">Usa la misma tienda en otro teléfono con Supabase (gratis). Sin conexión, la app sigue igual: los datos viven en este teléfono.</p>
+      <p class="panel__intro">Usa la misma tienda en otro teléfono con Supabase (gratis). La URL y la clave del proyecto ya vienen predefinidas: en un teléfono nuevo solo falta el código de tienda. Sin conexión, la app sigue igual: los datos viven en este teléfono.</p>
       <p class="settings-meta" id="syncStatus">Sin configurar.</p>
       <form id="syncForm" class="dialog__form" novalidate>
         <div class="field">
@@ -777,7 +777,7 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
         </div>
         <div class="field">
           <label for="syncAnonKey">Clave anónima (anon key)</label>
-          <input type="text" id="syncAnonKey" placeholder="eyJhbGciOi…" autocomplete="off">
+          <input type="text" id="syncAnonKey" placeholder="sb_publishable_…" autocomplete="off">
           <span class="field-help">Es la clave pública del proyecto (anon/public), no la secreta (service_role).</span>
         </div>
         <div class="btn-row">
@@ -2290,11 +2290,21 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
   const SYNC_APPLY_ORDER = ['products', 'settings', 'sales', 'customers', 'cart'];
   let syncing = false;
 
+  // URL y clave del proyecto de esta tienda, predefinidas para que un
+  // teléfono nuevo solo necesite el código de tienda. La URL y la clave
+  // anónima (publicable) no son secretas; el código de tienda sigue siendo
+  // el secreto y nunca va en el código. Si se guardan otros valores en
+  // Ajustes → Sincronización, esos guardados mandan sobre estos.
+  const DEFAULT_SYNC_URL = 'https://toomhyhfvodeaaushfce.supabase.co';
+  const DEFAULT_SYNC_ANON_KEY = 'sb_publishable_FMXdaywVGSTeMVDMuuB0FQ_-Nr4V63l';
+
   function loadSyncConfig() {
     const raw = readStore(K.syncConfig, {}) || {};
+    const url = typeof raw.url === 'string' ? raw.url.trim() : '';
+    const anonKey = typeof raw.anonKey === 'string' ? raw.anonKey.trim() : '';
     return {
-      url: typeof raw.url === 'string' ? raw.url.trim() : '',
-      anonKey: typeof raw.anonKey === 'string' ? raw.anonKey.trim() : '',
+      url: url || DEFAULT_SYNC_URL,
+      anonKey: anonKey || DEFAULT_SYNC_ANON_KEY,
       shopCode: typeof raw.shopCode === 'string' ? raw.shopCode.trim().toUpperCase() : ''
     };
   }
