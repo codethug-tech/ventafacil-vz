@@ -2275,9 +2275,14 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
      Sin conexión o sin configurar, la app funciona exactamente igual que
      antes: los datos viven en localStorage. Cuando está configurada, cada
      sección (productos, ventas, clientes, ajustes, carrito) se sube y baja
-     por separado y gana el cambio más reciente. El código de tienda es un
-     SECRETO COMPARTIDO, no una contraseña: quien lo conozca puede leer y
-     escribir los datos de esa tienda. Solo se guarda la clave anónima
+     por separado y gana el cambio más reciente.
+     La clave anónima NO toca la tabla directamente: solo puede llamar a las
+     funciones sync_pull y sync_push, que validan el código de tienda en el
+     servidor y solo tocan las filas de esa tienda. El acceso directo a la
+     tabla está revocado para anon, así que la clave no sirve para leer,
+     escribir ni borrar fuera de esas funciones. El código de tienda sigue
+     siendo un SECRETO COMPARTIDO, no una contraseña: quien lo conozca puede
+     leer y escribir los datos de esa tienda. Solo se guarda la clave anónima
      (pública) del proyecto, nunca la service_role. */
   const SYNC_SECTIONS = ['products', 'settings', 'sales', 'customers', 'cart'];
   // Orden para aplicar secciones remotas: el carrito va al final, porque se
@@ -2353,8 +2358,8 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     return Boolean(config.url && config.anonKey && config.shopCode);
   }
 
-  function sbUrl() {
-    return loadSyncConfig().url.replace(/\/+$/, '') + '/rest/v1/shop_data';
+  function sbRpcUrl(name) {
+    return loadSyncConfig().url.replace(/\/+$/, '') + '/rest/v1/rpc/' + name;
   }
 
   function sbHeaders() {
@@ -2390,15 +2395,15 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
     const config = loadSyncConfig();
     const meta = loadSyncMeta();
     const stamp = meta.updatedAt[section] || new Date().toISOString();
-    const response = await fetch(sbUrl() + '?on_conflict=shop_code,section', {
+    const response = await fetch(sbRpcUrl('sync_push'), {
       method: 'POST',
-      headers: { ...sbHeaders(), Prefer: 'resolution=merge-duplicates' },
-      body: JSON.stringify([{
-        shop_code: config.shopCode,
-        section,
-        data: sectionValue(section),
-        updated_at: stamp
-      }]),
+      headers: sbHeaders(),
+      body: JSON.stringify({
+        p_shop_code: config.shopCode,
+        p_section: section,
+        p_data: sectionValue(section),
+        p_updated_at: stamp
+      }),
       signal: makeTimeout(12000)
     });
     if (!response.ok) {
@@ -2414,10 +2419,12 @@ dialog::backdrop { background: rgba(4, 18, 12, .58); -webkit-backdrop-filter: bl
 
   async function pullSections() {
     const config = loadSyncConfig();
-    const response = await fetch(
-      sbUrl() + '?shop_code=eq.' + encodeURIComponent(config.shopCode) + '&select=section,data,updated_at',
-      { headers: sbHeaders(), signal: makeTimeout(12000) }
-    );
+    const response = await fetch(sbRpcUrl('sync_pull'), {
+      method: 'POST',
+      headers: sbHeaders(),
+      body: JSON.stringify({ p_shop_code: config.shopCode }),
+      signal: makeTimeout(12000)
+    });
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
         throw new Error('No autorizado (401/403): revisa la clave anónima.');

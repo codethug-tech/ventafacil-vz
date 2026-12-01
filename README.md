@@ -186,22 +186,35 @@ Para activarla:
 
 1. Crea un proyecto gratis en [supabase.com](https://supabase.com) (plan Free).
 2. En el proyecto, abre el **SQL Editor** y ejecuta el archivo
-   `supabase/schema.sql` de este repo (crea la tabla `shop_data`).
+   `supabase/schema.sql` de este repo (crea la tabla `shop_data` y las
+   funciones `sync_pull` / `sync_push`).
 3. En la app, ve a **Ajustes → Sincronización** y pega la **Project URL** y la
    **anon key** del proyecto (Settings → API). Guarda: la app genera el
    **código de tienda**.
 4. En el segundo teléfono, abre la misma sección, pega la misma URL y clave, y
    escribe el mismo código de tienda con **Unirse a esa tienda**.
 
-> El código de tienda es un secreto compartido, no una contraseña: quien lo
-> conozca puede leer y cambiar los datos de la tienda. No lo compartas fuera
-> de tu negocio. La clave guardada es la anónima (pública); nunca guardes la
-> `service_role` en la app.
+Si el proyecto ya existe con la versión anterior (tabla `shop_data` creada
+con el schema antiguo), ejecuta en el **SQL Editor** el archivo
+`supabase/migration-002-rpc.sql` DESPUÉS de mergear esta versión y de que el
+despliegue esté en vivo: la migración quita el acceso directo a la tabla y
+activa las funciones. Si se ejecuta antes, la app vieja deja de sincronizar
+(muestra un error; los datos locales no se tocan) hasta cargar el código
+nuevo.
+
+> La clave anónima no toca la tabla directamente: solo puede llamar a
+> `sync_pull` y `sync_push`, que validan el código de tienda en el servidor
+> y solo tocan las filas de esa tienda. El código de tienda sigue siendo un
+> secreto compartido, no una contraseña: quien lo conozca puede leer y
+> cambiar los datos de la tienda. No lo compartas fuera de tu negocio. La
+> clave guardada es la anónima (pública); nunca guardes la `service_role`
+> en la app.
 
 ## Límites de esta versión
 
 - La sincronización entre dispositivos existe, pero requiere tu propio proyecto
-  de Supabase (gratis) y no está verificada contra un proyecto real todavía.
+  de Supabase (gratis). La sincronización en vivo fue verificada contra un
+  proyecto real el 30 de noviembre de 2026.
 - No envía mensajes por sí sola: abre WhatsApp para que confirmes el chat y el
   envío.
 - No hay cuentas de usuario.
