@@ -152,8 +152,8 @@ Café Fama de América 500 g,3.80,9,Alimentos
 
 ## Datos y respaldo
 
-- Todo se guarda en `localStorage`: productos, ventas, clientes, última tasa,
-  cliente y datos de pago. No viaja a ningún servidor.
+- Todo se guarda en `localStorage`: productos, ventas, clientes, pedidos,
+  última tasa, cliente y datos de pago. No viaja a ningún servidor.
 - **Restablecer demo** reemplaza el catálogo con 8 productos de ejemplo y vacía
   la cotización; no borra la tasa ni los datos de pago.
 - Exporta el catálogo a CSV antes de cambiar de teléfono o borrar datos del
@@ -165,7 +165,7 @@ En **Ajustes → Datos y respaldo** está el respaldo completo:
 
 - **Exportar respaldo** descarga un archivo JSON
   (`VentaFacil-Respaldo-AAAAMMDD.json`) con todo: productos, ventas, clientes,
-  ajustes (datos de pago y tasa BCV) y la cotización en curso. Guárdalo fuera
+  pedidos, ajustes (datos de pago y tasa BCV) y la cotización en curso. Guárdalo fuera
   del teléfono (correo, Drive, computadora).
 - **Importar respaldo** lee ese archivo y reemplaza los datos actuales después
   de pedir confirmación. Si el archivo no es un respaldo válido de VentaFácil,
@@ -178,7 +178,7 @@ En **Ajustes → Datos y respaldo** está el respaldo completo:
 En **Ajustes → Sincronización** puedes usar la misma tienda en otro teléfono.
 Es opcional: sin configurar, la app funciona exactamente igual que antes, con
 los datos solo en este teléfono. Cuando está configurada, cada sección
-(productos, ventas, clientes, ajustes, carrito) se sube y baja por separado y
+(productos, ventas, clientes, pedidos, ajustes, carrito) se sube y baja por separado y
 gana el cambio más reciente; también sincroniza sola al abrir la app cuando hay
 conexión. Sin conexión, todo sigue funcionando con los datos locales.
 
@@ -187,7 +187,7 @@ Para activarla:
 1. Crea un proyecto gratis en [supabase.com](https://supabase.com) (plan Free).
 2. En el proyecto, abre el **SQL Editor** y ejecuta el archivo
    `supabase/schema.sql` de este repo (crea la tabla `shop_data` y las
-   funciones `sync_pull` / `sync_push`).
+   funciones `sync_pull` / `sync_push` / `sync_add_order`).
 3. En la app, ve a **Ajustes → Sincronización**: la **Project URL** y la
    **anon key** ya vienen predefinidas para este proyecto. Guarda: la app
    genera el **código de tienda**.
@@ -210,13 +210,36 @@ activa las funciones. Si se ejecuta antes, la app vieja deja de sincronizar
 (muestra un error; los datos locales no se tocan) hasta cargar el código
 nuevo.
 
+Si el proyecto ya tiene la migración 002 y quieres los pedidos de WhatsApp,
+ejecuta en el **SQL Editor** el archivo `supabase/migration-003-orders.sql`
+DESPUÉS de mergear la versión con la pestaña Pedidos y de que el despliegue
+esté en vivo: la migración admite la sección `orders` y crea la función
+`sync_add_order` que usa el bot. Hasta que se ejecute, los pedidos de
+WhatsApp no pueden guardarse (el bot le dice al cliente que hubo un
+problema); la app no se rompe sin la migración.
+
 > La clave anónima no toca la tabla directamente: solo puede llamar a
-> `sync_pull` y `sync_push`, que validan el código de tienda en el servidor
+> `sync_pull`, `sync_push` y `sync_add_order`, que validan el código de tienda en el servidor
 > y solo tocan las filas de esa tienda. El código de tienda sigue siendo un
 > secreto compartido, no una contraseña: quien lo conozca puede leer y
 > cambiar los datos de la tienda. No lo compartas fuera de tu negocio. La
 > clave guardada es la anónima (pública); nunca guardes la `service_role`
 > en la app.
+
+## Pedidos de WhatsApp
+
+La pestaña **Pedidos** muestra los pedidos que llegan por el bot de WhatsApp
+de la tienda: el cliente pide un producto, confirma, y el pedido aparece
+aquí como pendiente, con su nombre, su número (enlace directo a su chat) y
+el total en USD y Bs.
+
+- **Aceptar**: registra la venta (método "WhatsApp") y descuenta el stock,
+  juntos, como al generar un recibo. Si falta stock o el producto ya no
+  está en el catálogo, no se acepta nada.
+- **Rechazar**: elimina el pedido sin registrar venta; el stock no cambia.
+
+Los pedidos se sincronizan como una sección más (`orders`). El bot los
+registra con la función `sync_add_order` (ver `supabase/migration-003-orders.sql`).
 
 ## Límites de esta versión
 
