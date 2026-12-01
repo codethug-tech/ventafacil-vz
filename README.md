@@ -188,11 +188,19 @@ Para activarla:
 2. En el proyecto, abre el **SQL Editor** y ejecuta el archivo
    `supabase/schema.sql` de este repo (crea la tabla `shop_data` y las
    funciones `sync_pull` / `sync_push`).
-3. En la app, ve a **Ajustes → Sincronización** y pega la **Project URL** y la
-   **anon key** del proyecto (Settings → API). Guarda: la app genera el
-   **código de tienda**.
-4. En el segundo teléfono, abre la misma sección, pega la misma URL y clave, y
-   escribe el mismo código de tienda con **Unirse a esa tienda**.
+3. En la app, ve a **Ajustes → Sincronización**: la **Project URL** y la
+   **anon key** ya vienen predefinidas para este proyecto. Guarda: la app
+   genera el **código de tienda**.
+4. En el segundo teléfono, abre la misma sección y escribe el mismo código
+   de tienda con **Unirse a esa tienda**. No hace falta pegar URL ni clave:
+   ya vienen predefinidas.
+
+La URL y la clave anónima (publicable) están predefinidas en el código como
+valores por defecto; si guardas otros valores en Ajustes, esos mandan. La
+clave es pública por diseño y, con las funciones RPC, no sirve para leer ni
+escribir nada sin un código de tienda válido; el código sigue siendo el
+secreto. Para apuntar la app a otro proyecto, pega su URL y clave en
+Ajustes → Sincronización.
 
 Si el proyecto ya existe con la versión anterior (tabla `shop_data` creada
 con el schema antiguo), ejecuta en el **SQL Editor** el archivo
